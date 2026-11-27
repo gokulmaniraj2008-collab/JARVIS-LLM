@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS Voice Control</string>
+    <string name="accessibility_description">Allows JARVIS to perform only phone navigation actions you approve, such as Back, Home, and scrolling.</string>
+</resources>
