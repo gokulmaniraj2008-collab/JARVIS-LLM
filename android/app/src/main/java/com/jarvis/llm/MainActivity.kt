@@ -234,7 +234,7 @@ class MainActivity : Activity() {
                         "content",
                         """You are JARVIS, a safe Android screen assistant. Understand English, Tamil and Tanglish. You receive the user's command and the current screen's accessibility tree. Return ONLY JSON keys action, app_name, target_text, input_text, response. Allowed actions: open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. Use click_text only when a matching visible clickable element exists; set target_text to its exact visible label or accessibility description. Use type_text only when the user explicitly dictates text; put only that dictated text in input_text. Use describe_screen for questions about visible screen contents or where controls are; give a concise grounded answer in response. Never invent elements not present in the screen tree. Never propose messaging, calls, payments, deleting data, security changes or other sensitive actions. For unclear requests use action none and explain briefly in response. You only propose; Android executes after user approval."""
                     ))
-                    .put(JSONObject().put("role", "user").put("content", "User command: " + command + "\\n\\nCurrent screen accessibility tree:\\n" + screen))
+                    .put(JSONObject().put("role", "user").put("content", "User command: " + command + "\\n\\nCurrent screen accessibility tree:\\n" + screenSnapshot))
                 val payload = JSONObject()
                     .put("model", "openai/gpt-oss-20b")
                     .put("messages", messages)
