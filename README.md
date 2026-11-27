@@ -16,10 +16,22 @@ A from-scratch, small decoder-only Transformer language-model learning project f
 - generate.py: text generation from a trained checkpoint
 - data/README.md: dataset preparation guidance
 
-## Run
-Install dependencies with: pip install -r requirements.txt
-Place a UTF-8 plain-text corpus at data/train.txt, then run: python train.py
-Generate text with: python generate.py --prompt "Vanakkam! How are you?"
+## Run the from-scratch model
+Install the API dependencies separately from the model-training dependency:
+
+```bash
+pip install -r requirements-training.txt
+```
+
+Prepare a UTF-8 corpus using the checks and source/licence instructions in `data/README.md`. Keep separate English, Tamil, and Tanglish holdout files outside the training corpus. Then run:
+
+```bash
+python train.py --data data/train.txt
+python evaluate.py --english data/validation/english.txt --tamil data/validation/tamil.txt --tanglish data/validation/tanglish.txt
+python generate.py --prompt "Vanakkam! How are you?"
+```
+
+The API's `requirements.txt` intentionally does not install PyTorch, so the large training dependency stays out of the Vercel backend deployment. The model starts from random weights; Groq is a separate temporary assistant provider, not part of model training.
 
 The starter configuration is intentionally tiny and intended for learning/debugging. Free GPU availability and session limits vary.
 
