@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
+import android.net.Uri
+import android.os.Build
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -146,7 +148,25 @@ class MainActivity : Activity() {
             setTextColor(0xFFB9C7E8.toInt())
         })
 
-        root.addView(scroll, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
+        val orbStart = Button(this).apply {
+            text = "Enable floating JARVIS Orb"
+            setOnClickListener {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    Toast.makeText(this@MainActivity, "Allow display over other apps, then return and tap Enable again.", Toast.LENGTH_LONG).show()
+                } else {
+                    startService(Intent(this@MainActivity, FloatingOrbService::class.java))
+                    Toast.makeText(this@MainActivity, "Floating JARVIS Orb enabled.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        val orbStop = Button(this).apply {
+            text = "Disable floating JARVIS Orb"
+            setOnClickListener { stopService(Intent(this@MainActivity, FloatingOrbService::class.java)) }
+        }
+        root.addView(orbStart, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        root.addView(orbStop, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        root.addView(scroll, LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         setContentView(root)
     }
 
