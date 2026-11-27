@@ -279,6 +279,35 @@ class FloatingOrbService : Service() {
             }
             return
         }
+
+        // Screen-description requests must bypass target/action classification.
+        val screenQuestion = normalizedCommand.contains("what is on my screen") ||
+            normalizedCommand.contains("what's on my screen") ||
+            normalizedCommand.contains("read my screen") ||
+            normalizedCommand.contains("describe my screen") ||
+            normalizedCommand.contains("what can you see") ||
+            normalizedCommand.contains("screen la enna") ||
+            normalizedCommand.contains("screen la enna irukku") ||
+            normalizedCommand.contains("enna theriyuthu") ||
+            normalizedCommand.contains("என் திரையில் என்ன") ||
+            normalizedCommand.contains("திரையில் என்ன இருக்கிறது")
+        if (screenQuestion) {
+            val phone = PhoneControlService.active
+            if (phone == null) {
+                say("Please enable JARVIS Phone Control in Android Accessibility settings.")
+                return
+            }
+            val visibleItems = phone.screenContext()
+            say(if (visibleItems.startsWith("No active screen") ||
+                visibleItems.startsWith("The current app exposes no readable")) {
+                visibleItems
+            } else {
+                "Here is what I can read on this screen: " +
+                    visibleItems.lineSequence().filter { it.isNotBlank() }.take(14).joinToString("; ").take(1400)
+            })
+            return
+        }
+
         val token = SecretStore.read(this)
         if (token.isBlank()) {
             say("Open JARVIS and long press the main circle to save your secure token.")
