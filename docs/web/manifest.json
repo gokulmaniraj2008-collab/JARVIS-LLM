@@ -1,1 +1,1 @@
-{"name":"JARVIS-LLM","short_name":"JARVIS","start_url":"./index.html","display":"standalone","background_color":"#070d1b","theme_color":"#070d1b","description":"English, Tamil and Tanglish AI assistant","icons":[]}
+{"name":"JARVIS-LLM","short_name":"JARVIS","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#070d1b","theme_color":"#070d1b","description":"English, Tamil and Tanglish AI assistant","icons":[{"src":"./favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
