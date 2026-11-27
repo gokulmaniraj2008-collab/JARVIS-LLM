@@ -37,3 +37,5 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   .suggestion-hint{display:none}
   .welcome h1{font-size:33px}
 }
+
+@media(max-width:680px){.system-status{font-size:8px;gap:6px;letter-spacing:.04em}.system-status #connection{display:inline}}
