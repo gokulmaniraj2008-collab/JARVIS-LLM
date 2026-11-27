@@ -225,10 +225,10 @@ class MainActivity : Activity() {
         }
         status.text = "Groq is understanding your command…"
         listenButton.isEnabled = false
+        val screenSnapshot = PhoneControlService.active?.screenContext()
+            ?: "Accessibility service is not enabled; screen elements cannot be inspected yet."
         executor.execute {
             try {
-                val screen = PhoneControlService.active?.screenContext()
-                    ?: "Accessibility service is not enabled; screen elements cannot be inspected yet."
                 val messages = JSONArray()
                     .put(JSONObject().put("role", "system").put(
                         "content",
