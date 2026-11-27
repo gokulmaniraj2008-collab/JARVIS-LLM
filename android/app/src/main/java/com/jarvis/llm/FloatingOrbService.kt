@@ -22,7 +22,10 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
@@ -36,6 +39,7 @@ import java.util.concurrent.Executors
 class FloatingOrbService : Service() {
     private lateinit var windowManager: WindowManager
     private var orb: TextView? = null
+    private var orbMenu: PopupWindow? = null
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -103,8 +107,7 @@ class FloatingOrbService : Service() {
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!moved && System.currentTimeMillis() - downAt >= 650) {
-                        language = if (language == "en-IN") "ta-IN" else "en-IN"
-                        say(if (language == "ta-IN") "தமிழ் மொழி தேர்ந்தெடுக்கப்பட்டது." else "English selected.")
+                        showOrbMenu(view, params, diameter)
                     } else if (!moved) startListening()
                     true
                 }
@@ -113,6 +116,66 @@ class FloatingOrbService : Service() {
         }
         try { windowManager.addView(view, params); orb = view }
         catch (_: Exception) { stopSelf() }
+    }
+
+    private fun showOrbMenu(anchor: View, params: WindowManager.LayoutParams, diameter: Int) {
+        if (orbMenu?.isShowing == true) return
+        val density = resources.displayMetrics.density
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((8 * density).toInt(), (6 * density).toInt(), (8 * density).toInt(), (6 * density).toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFF172433.toInt())
+                cornerRadius = 14 * density
+                setStroke((1 * density).toInt(), 0xFF55BDEB.toInt())
+            }
+            elevation = 16 * density
+        }
+        fun addOption(label: String, action: () -> Unit) {
+            val item = TextView(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(0xFFFFFFFF.toInt())
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((16 * density).toInt(), (13 * density).toInt(), (16 * density).toInt(), (13 * density).toInt())
+                isClickable = true
+                setOnClickListener {
+                    orbMenu?.dismiss()
+                    orbMenu = null
+                    action()
+                }
+            }
+            menu.addView(item, LinearLayout.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        addOption("Change language") {
+            language = if (language == "en-IN") "ta-IN" else "en-IN"
+            say(if (language == "ta-IN") "தமிழ் மொழி தேர்ந்தெடுக்கப்பட்டது." else "English selected.")
+        }
+        addOption("Remove JARVIS") {
+            Toast.makeText(this, "Floating JARVIS removed. Open the app to enable it again.", Toast.LENGTH_SHORT).show()
+            stopSelf()
+        }
+        val popup = PopupWindow(menu, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(GradientDrawable().apply { setColor(0xFF172433.toInt()) })
+            isOutsideTouchable = true
+            elevation = 16 * density
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                windowLayoutType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            }
+        }
+        orbMenu = popup
+        try {
+            popup.showAtLocation(anchor, Gravity.TOP or Gravity.START,
+                params.x.coerceAtLeast(0), (params.y + diameter).coerceAtLeast(0))
+        } catch (_: Exception) {
+            orbMenu = null
+            popup.dismiss()
+            Toast.makeText(this, "Could not open JARVIS menu.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun createForegroundNotification() {
@@ -286,6 +349,8 @@ class FloatingOrbService : Service() {
     }
 
     override fun onDestroy() {
+        try { orbMenu?.dismiss() } catch (_: Exception) {}
+        orbMenu = null
         try { recognizer?.destroy() } catch (_: Exception) {}
         recognizer = null
         tts?.stop()
@@ -293,6 +358,12 @@ class FloatingOrbService : Service() {
         executor.shutdownNow()
         orb?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         orb = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
         super.onDestroy()
     }
 
