@@ -1,3 +1,6 @@
+import { JarvisRelay } from "./relay.js";
+export { JarvisRelay };
+
 const GROQ_BASE = "https://api.groq.com/openai/v1";
 const ALLOWED_ORIGINS = new Set([
   "https://gokulmaniraj2008-collab.github.io",
@@ -54,6 +57,22 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
     if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403);
+
+    if (url.pathname.startsWith("/relay/")) {
+      const publicPairCompletion = request.method === "POST" && url.pathname === "/relay/pair/complete";
+      const deviceRequest =
+        (request.method === "GET" && url.pathname === "/relay/device/poll") ||
+        (request.method === "POST" && url.pathname === "/relay/device/result");
+      if (!publicPairCompletion && !deviceRequest) {
+        if (!env.JARVIS_CLIENT_TOKEN || !(await authorized(request, env))) {
+          return json({ error: "Unauthorized" }, 401, cors);
+        }
+      }
+      if (!env.RELAY) return json({ error: "Phone relay is not configured" }, 503, cors);
+      const id = env.RELAY.idFromName("jarvis-primary");
+      const relayPath = url.pathname.slice("/relay".length) + url.search;
+      return env.RELAY.get(id).fetch(new Request("https://relay.internal" + relayPath, request));
+    }
 
     if (request.method === "GET" && url.pathname === "/health") {
       return json({
