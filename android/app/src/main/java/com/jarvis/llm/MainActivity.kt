@@ -308,7 +308,7 @@ class MainActivity : Activity() {
                     startService(Intent(this, FloatingOrbService::class.java))
                 }
                 startActivity(launch)
-                speakReply("Opening \${match.second}.")
+                speakReply("Opening ${match.second}.")
             }
         } else {
             val service = PhoneControlService.active
@@ -324,7 +324,7 @@ class MainActivity : Activity() {
             }
             if (success) {
                 val confirmation = when (action) {
-                    "click_text" -> "Clicked \${pendingAction.optString("target_text")}."
+                    "click_text" -> "Clicked ${pendingAction.optString("target_text")}."
                     "scroll_down" -> "Scrolled down."
                     "scroll_up" -> "Scrolled up."
                     "back" -> "Went back."
