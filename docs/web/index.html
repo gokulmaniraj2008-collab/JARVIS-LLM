@@ -39,6 +39,7 @@
   <main class="main-panel">
     <header class="topbar">
       <div class="mobile-brand"><span class="brand-mark small-mark">J</span><strong>JARVIS<span class="brand-dot">.</span></strong></div>
+      <button class="menu-trigger" id="menuBtn" aria-label="Open navigation menu" aria-haspopup="dialog" aria-controls="menuDialog">☰</button>
       <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Assistant</strong></div>
       <div class="top-actions">
         <div class="system-status"><span class="status-pulse"></span><span id="connection">CONNECTING</span></div>
@@ -79,6 +80,23 @@
     </footer>
   </main>
 </div>
+<dialog id="menuDialog" class="app-dialog menu-dialog">
+  <div class="dialog-head"><div><span class="dialog-eyebrow">JARVIS WORKSPACE</span><h2>Menu</h2><p>Navigate your assistant and project tools.</p></div><button class="dialog-close" id="closeMenu" aria-label="Close menu">×</button></div>
+  <button class="menu-action menu-primary" id="menuNewChat">＋ <span>New chat</span></button>
+  <div class="menu-section-label">WORKSPACE</div>
+  <button class="menu-action" id="menuSearch">⌕ <span>Search / Research</span></button>
+  <button class="menu-action" id="menuHistory">◷ <span>Chat history</span></button>
+  <button class="menu-action" id="menuLibrary">▣ <span>Library <small>Coming soon</small></span></button>
+  <div class="menu-section-label">YOUR JARVIS</div>
+  <button class="menu-action" id="menuMemory">▤ <span>Memory vault</span></button>
+  <button class="menu-action" id="menuModel">◈ <span>My model <small>Training project</small></span></button>
+  <button class="menu-action" id="menuTraining">▥ <span>Training progress <small>Coming soon</small></span></button>
+  <div class="menu-section-label">PREFERENCES</div>
+  <button class="menu-action" id="menuSettings">⚙ <span>Settings</span></button>
+  <button class="menu-action" id="menuAppearance">◐ <span>Appearance <small>Dark theme active</small></span></button>
+  <button class="menu-action" id="menuHelp">? <span>Help & feedback</span></button>
+</dialog>
+<dialog id="infoDialog" class="app-dialog"><div class="dialog-head"><div><span class="dialog-eyebrow">JARVIS WORKSPACE</span><h2 id="infoTitle">Coming soon</h2><p id="infoText"></p></div><button class="dialog-close" id="closeInfo" aria-label="Close">×</button></div></dialog>
 <dialog id="settingsDialog" class="app-dialog">
   <form method="dialog">
     <div class="dialog-head"><div><span class="dialog-eyebrow">PREFERENCES</span><h2>Connection settings</h2><p>Manage how this workspace connects to your private backend.</p></div><button class="dialog-close" value="cancel" aria-label="Close">×</button></div>
