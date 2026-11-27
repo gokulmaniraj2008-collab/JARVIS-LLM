@@ -83,7 +83,7 @@
 <dialog id="menuDialog" class="app-dialog menu-dialog">
   <div class="dialog-head"><div><span class="dialog-eyebrow">JARVIS WORKSPACE</span><h2>Menu</h2><p>Navigate your assistant and project tools.</p></div><button class="dialog-close" id="closeMenu" aria-label="Close menu">×</button></div>
   <button class="menu-action menu-primary" id="menuNewChat">＋ <span>New chat</span></button>
-  <a class="menu-action" href="./control.html" style="text-decoration:none">▦ <span>Control Center <small>Devices & approvals</small></span></a>
+  <button class="menu-action" id="menuControlCenter">▦ <span>Control Center <small>Devices & approvals</small></span></button>
   <div class="menu-section-label">WORKSPACE</div>
   <button class="menu-action" id="menuSearch">⌕ <span>Search / Research</span></button>
   <button class="menu-action" id="menuCalculate">∑ <span>Calculator</span></button>
@@ -98,6 +98,7 @@
   <button class="menu-action" id="menuAppearance">◐ <span>Appearance <small>Dark theme active</small></span></button>
   <button class="menu-action" id="menuHelp">? <span>Help & feedback</span></button>
 </dialog>
+<dialog id="controlDialog" class="app-dialog" style="width:min(1200px,96vw);max-width:none;height:92vh;max-height:92vh;padding:0;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)"><strong>JARVIS · Control Center</strong><button class="dialog-close" id="closeControl" aria-label="Close Control Center">×</button></div><iframe title="JARVIS device and approval controls" src="./control.html" style="display:block;width:100%;height:calc(92vh - 52px);border:0;background:#090d18"></iframe></dialog>
 <dialog id="infoDialog" class="app-dialog"><div class="dialog-head"><div><span class="dialog-eyebrow">JARVIS WORKSPACE</span><h2 id="infoTitle">Coming soon</h2><p id="infoText"></p></div><button class="dialog-close" id="closeInfo" aria-label="Close">×</button></div></dialog>
 <dialog id="settingsDialog" class="app-dialog">
   <form method="dialog">
@@ -122,4 +123,5 @@
   </form>
 </dialog>
 <script src="./app.js"></script>
+<script>const controlDialog=document.getElementById("controlDialog");document.getElementById("menuControlCenter").addEventListener("click",()=>{document.getElementById("menuDialog").close();controlDialog.showModal()});document.getElementById("closeControl").addEventListener("click",()=>controlDialog.close());</script>
 </body></html>
