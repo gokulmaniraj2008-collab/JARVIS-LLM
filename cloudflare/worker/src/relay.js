@@ -37,17 +37,19 @@ export class JarvisRelay {
       return out({device_id:id,device_token:secret,message:"Save this token securely; it is shown only once."});
     }
     if (request.method === "GET" && url.pathname === "/device/poll") {
-      if (!await this.device(request,now)) return out({error:"Unauthorized device"},401);
-      const commands=await this.state.storage.get("commands")||[], c=commands.find(x=>x.status==="approved"&&x.expires_at>now);
+      const device=await this.device(request,now);
+      if (!device) return out({error:"Unauthorized device"},401);
+      const commands=await this.state.storage.get("commands")||[], c=commands.find(x=>x.device_id===device.id&&x.status==="approved"&&x.expires_at>now);
       if (!c) return out({command:null});
       c.status="delivered"; c.delivered_at=now; await this.state.storage.put("commands",commands);
       return out({command:{id:c.id,action:c.action,expires_at:c.expires_at}});
     }
     if (request.method === "POST" && url.pathname === "/device/result") {
-      if (!await this.device(request,now)) return out({error:"Unauthorized device"},401);
+      const device=await this.device(request,now);
+      if (!device) return out({error:"Unauthorized device"},401);
       const b=await request.json().catch(()=>null);
       if (!b || typeof b.id!=="string" || typeof b.ok!=="boolean") return out({error:"Invalid result"},400);
-      const commands=await this.state.storage.get("commands")||[], c=commands.find(x=>x.id===b.id);
+      const commands=await this.state.storage.get("commands")||[], c=commands.find(x=>x.id===b.id&&x.device_id===device.id);
       if (!c || c.status!=="delivered" || c.expires_at<now) return out({error:"Command unavailable"},409);
       c.status=b.ok?"completed":"failed"; c.finished_at=now; c.result=typeof b.message==="string"?b.message.slice(0,240):"";
       await this.state.storage.put("commands",commands); return out({ok:true});
@@ -56,8 +58,9 @@ export class JarvisRelay {
       const b=await request.json().catch(()=>null), action=safeAction(b?.action);
       if (!action) return out({error:"Action is not allowlisted"},400);
       const devices=await this.state.storage.get("devices")||{};
-      if (!Object.values(devices).some(d=>!d.revoked)) return out({error:"No paired device"},409);
-      const commands=await this.state.storage.get("commands")||[], c={id:random(16),action,status:"pending_approval",created_at:now,expires_at:now+120000};
+      const device=devices[b?.device_id];
+      if (!device || device.revoked) return out({error:"Target device is not paired or has been revoked"},409);
+      const commands=await this.state.storage.get("commands")||[], c={id:random(16),device_id:device.id,action,status:"pending_approval",created_at:now,expires_at:now+120000};
       commands.push(c); await this.state.storage.put("commands",commands.slice(-100));
       return out({id:c.id,status:c.status,expires_at:c.expires_at},201);
     }
@@ -83,9 +86,10 @@ export class JarvisRelay {
     return out({error:"Not found"},404);
   }
   async device(request,now) {
-    const raw=token(request); if(!raw) return false;
+    const raw=token(request); if(!raw) return null;
     const h=await hash(raw), devices=await this.state.storage.get("devices")||{};
     const d=Object.values(devices).find(x=>!x.revoked&&x.token_hash===h);
-    if(!d) return false; d.last_seen_at=now; await this.state.storage.put("devices",devices); return true;
+    if(!d) return null;
+    d.last_seen_at=now; await this.state.storage.put("devices",devices); return {id:d.id,label:d.label};
   }
 }
