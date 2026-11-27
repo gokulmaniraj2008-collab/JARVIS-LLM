@@ -18,6 +18,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.speech.tts.TextToSpeech
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -35,6 +39,9 @@ class MainActivity : Activity() {
     private lateinit var languageButton: Button
     private var language = "en-IN"
     private var pendingAction = JSONObject()
+    private lateinit var orbView: TextView
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private val workerUrl = "https://jarvis-groq-proxy.gokulmaniraj2008.workers.dev"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,213 +54,110 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
-        val bg = 0xFF070B14.toInt()
-        val panel = 0xFF111A2A.toInt()
-        val blue = 0xFF55C8FF.toInt()
-        val muted = 0xFF9AABC4.toInt()
-        val white = 0xFFF2F7FF.toInt()
-        fun rounded(color: Int, stroke: Int = 0): android.graphics.drawable.GradientDrawable =
-            android.graphics.drawable.GradientDrawable().apply {
-                setColor(color)
-                cornerRadius = 24f
-                if (stroke != 0) setStroke(1, stroke)
-            }
-        fun styleButton(button: Button, primary: Boolean = false) {
-            button.setTextColor(if (primary) 0xFF06111D.toInt() else white)
-            button.textSize = 14f
-            button.isAllCaps = false
-            button.background = rounded(if (primary) blue else 0xFF1A2940.toInt(), if (primary) 0 else 0xFF2A405D.toInt())
-            button.setPadding(18, 14, 18, 14)
-            button.minHeight = 52
-        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 14)
-            setBackgroundColor(bg)
+            gravity = Gravity.CENTER
+            setBackgroundColor(0xFF050914.toInt())
         }
-        val scroll = ScrollView(this).apply { clipToPadding = false }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, 16)
+        status = TextView(this)
+        pending = TextView(this)
+        commandInput = EditText(this)
+        tokenInput = EditText(this)
+        listenButton = Button(this)
+        confirmButton = Button(this)
+        languageButton = Button(this)
+        orbView = TextView(this).apply {
+            text = "J"
+            textSize = 48f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFEAF8FF.toInt())
+            background = orbBackground(0xFF087EBD.toInt())
+            elevation = 24f
+            contentDescription = "JARVIS. Tap to speak. Long press for setup."
+            setOnClickListener { startListening() }
+            setOnLongClickListener { showSetup(); true }
         }
-        scroll.addView(content)
+        val diameter = (176 * resources.displayMetrics.density).toInt()
+        root.addView(orbView, LinearLayout.LayoutParams(diameter, diameter))
+        setContentView(root)
+        tts = TextToSpeech(this) { result ->
+            ttsReady = result == TextToSpeech.SUCCESS
+            if (ttsReady) tts?.language = Locale("en", "IN")
+        }
+    }
 
-        fun label(text: String, size: Float = 13f, color: Int = muted, bold: Boolean = false) {
-            content.addView(TextView(this).apply {
-                this.text = text
-                textSize = size
-                setTextColor(color)
-                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(2, 10, 2, 8)
-            })
+    private fun orbBackground(color: Int): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(color)
+        setStroke((3 * resources.displayMetrics.density).toInt(), 0xFF8ADFFF.toInt())
+    }
+
+    private fun setOrbState(state: String) {
+        if (!::orbView.isInitialized) return
+        val color = when (state) {
+            "listening" -> 0xFF16A6A0.toInt()
+            "thinking" -> 0xFF7655C9.toInt()
+            "speaking" -> 0xFF087EBD.toInt()
+            "executing" -> 0xFF27865D.toInt()
+            "approval" -> 0xFFB7791F.toInt()
+            "error" -> 0xFFB83D50.toInt()
+            else -> 0xFF087EBD.toInt()
         }
-        fun section(title: String, subtitle: String? = null) {
-            label(title, 17f, white, true)
-            if (subtitle != null) label(subtitle, 12f, muted)
+        orbView.background = orbBackground(color)
+        orbView.text = when (state) {
+            "listening" -> "•••"
+            "thinking" -> "◌"
+            "speaking" -> ")))"
+            "executing" -> "✓"
+            "approval" -> "?"
+            "error" -> "!"
+            else -> "J"
         }
-        fun addButton(text: String, primary: Boolean = false, action: () -> Unit): Button {
-            val b = Button(this).apply {
-                this.text = text
-                styleButton(this, primary)
-                setOnClickListener { action() }
+    }
+
+    private fun speakReply(message: String) {
+        if (message.isBlank()) return
+        setOrbState("speaking")
+        if (ttsReady) {
+            val locale = if (language == "ta-IN") Locale("ta", "IN") else Locale("en", "IN")
+            val result = tts?.setLanguage(locale)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale("en", "IN"))
             }
-            content.addView(b, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            return b
+            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+        } else {
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         }
-        fun gap(height: Int = 10) {
-            content.addView(android.view.View(this), LinearLayout.LayoutParams(1, height))
-        }
+        orbView.postDelayed({ if (!isFinishing) setOrbState("idle") }, 2500)
+    }
 
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        top.addView(TextView(this).apply {
-            text = "JARVIS"
-            textSize = 27f
-            setTextColor(white)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        top.addView(TextView(this).apply {
-            text = "● GROQ LINK"
-            textSize = 11f
-            setTextColor(0xFF72E6B0.toInt())
-            setPadding(10, 8, 10, 8)
-            background = rounded(0xFF102B2A.toInt())
-        })
-        content.addView(top)
-        label("PERSONAL AI • VOICE & DEVICE CONTROL", 10f, muted, true)
-        gap(12)
-
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER
-            setPadding(20, 24, 20, 22)
-            background = rounded(0xFF101F35.toInt(), 0xFF245078.toInt())
-        }
-        hero.addView(TextView(this).apply {
-            text = "◉"
-            textSize = 64f
-            setTextColor(blue)
-            gravity = android.view.Gravity.CENTER
-        })
-        hero.addView(TextView(this).apply {
-            text = "Ready when you are"
-            textSize = 21f
-            setTextColor(white)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = android.view.Gravity.CENTER
-        })
-        hero.addView(TextView(this).apply {
-            text = "Tap the microphone and speak naturally"
-            textSize = 12f
-            setTextColor(muted)
-            gravity = android.view.Gravity.CENTER
-            setPadding(0, 6, 0, 14)
-        })
-        content.addView(hero)
-        gap(14)
-
-        status = TextView(this).apply {
-            text = "Setup required · Save your private Worker token"
-            textSize = 12f
-            setTextColor(blue)
-            setPadding(14, 12, 14, 12)
-            background = rounded(0xFF102033.toInt())
-        }
-        content.addView(status)
-        gap(8)
-
-        section("Talk to JARVIS", "English and Tamil voice recognition")
-        commandInput = EditText(this).apply {
-            hint = "Ask JARVIS or type a command…"
-            setTextColor(white)
-            setHintTextColor(muted)
-            textSize = 15f
-            setPadding(16, 14, 16, 14)
-            background = rounded(panel, 0xFF2A405D.toInt())
-        }
-        content.addView(commandInput, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        gap(8)
-        languageButton = addButton("Language · English (tap to switch to Tamil)") {
-            language = if (language == "en-IN") "ta-IN" else "en-IN"
-            languageButton.text = if (language == "en-IN") "Language · English" else "Language · தமிழ்"
-        }
-        listenButton = addButton("◉  Start listening", true) { startListening() }
-        addButton("Send command to Groq") { understand(commandInput.text.toString()) }
-        gap(8)
-
-        section("Action approval", "Nothing happens on your phone without your approval")
-        pending = TextView(this).apply {
-            text = "No action waiting for approval."
-            textSize = 14f
-            setTextColor(white)
-            setPadding(16, 16, 16, 16)
-            background = rounded(panel, 0xFF2A405D.toInt())
-        }
-        content.addView(pending)
-        gap(8)
-        confirmButton = addButton("✓  Approve and execute", true) { executeApprovedAction() }
-        confirmButton.isEnabled = false
-        addButton("Cancel proposed action") {
-            pendingAction = JSONObject()
-            pending.text = "Action cancelled."
-            confirmButton.isEnabled = false
-        }
-        gap(8)
-
-        section("Quick controls")
-        addButton("Enable phone controls") {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-        addButton("Check Groq connection") { checkWorker() }
-
-        section("Floating assistant")
-        addButton("Enable floating JARVIS orb") {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                Toast.makeText(this@MainActivity, "Allow display over other apps, then return and tap Enable again.", Toast.LENGTH_LONG).show()
-            } else {
-                startService(Intent(this@MainActivity, FloatingOrbService::class.java))
-                Toast.makeText(this@MainActivity, "Floating JARVIS Orb enabled.", Toast.LENGTH_SHORT).show()
-            }
-        }
-        addButton("Disable floating JARVIS orb") {
-            stopService(Intent(this@MainActivity, FloatingOrbService::class.java))
-        }
-        gap(8)
-
-        section("Private connection", "Your client token is encrypted on this device")
-        tokenInput = EditText(this).apply {
-            hint = "JARVIS_CLIENT_TOKEN"
+    private fun showSetup() {
+        val token = EditText(this).apply {
+            hint = "JARVIS client token"
             setSingleLine(true)
             inputType = 0x00000081
-            setTextColor(white)
-            setHintTextColor(muted)
-            textSize = 14f
-            setPadding(16, 14, 16, 14)
-            background = rounded(panel, 0xFF2A405D.toInt())
+            setText(SecretStore.read(this@MainActivity))
         }
-        content.addView(tokenInput, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        addButton("Save token securely") {
-            val token = tokenInput.text.toString().trim()
-            if (token.isEmpty()) {
-                Toast.makeText(this, "Enter the Worker client token first.", Toast.LENGTH_SHORT).show()
-            } else {
-                SecretStore.save(this, token)
-                status.text = "Secure token saved · Worker connection ready to check"
-                Toast.makeText(this, "Saved on this device.", Toast.LENGTH_SHORT).show()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("JARVIS setup")
+            .setView(token)
+            .setPositiveButton("Save token") { _, _ ->
+                val value = token.text.toString().trim()
+                if (value.isNotBlank()) {
+                    SecretStore.save(this, value)
+                    speakReply("Secure token saved.")
+                } else speakReply("Please enter your client token.")
             }
-        }
-
-        label("SAFETY  ·  JARVIS proposes actions; you approve each one. Screen access is limited to elements exposed by Android Accessibility. No background listening, messaging, calls, payments or destructive actions.", 11f, muted)
-        root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(root)
+            .setNeutralButton("Enable screen control") { _, _ ->
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun startListening() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            status.text = "Speech recognition is unavailable on this device."
+            speakReply("Speech recognition is unavailable on this device.")
             return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -271,19 +175,21 @@ class MainActivity : Activity() {
         status.text = "Listening…"
         listenButton.isEnabled = false
         recognizer.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { status.text = "Listening…" }
+            override fun onReadyForSpeech(params: Bundle?) { setOrbState("listening") }
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() { status.text = "Processing speech…" }
+            override fun onEndOfSpeech() { setOrbState("thinking") }
             override fun onError(error: Int) {
-                status.text = "Speech recognition error ($error). Try again."
+                setOrbState("error")
+                speakReply("I could not hear that clearly. Please try again.")
                 listenButton.isEnabled = true
                 recognizer.destroy()
             }
             override fun onResults(results: Bundle?) {
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 commandInput.setText(spoken)
+                setOrbState("thinking")
                 recognizer.destroy()
                 listenButton.isEnabled = true
                 understand(spoken)
@@ -296,15 +202,15 @@ class MainActivity : Activity() {
 
     private fun understand(command: String) {
         if (command.isBlank()) {
-            status.text = "Speak or type a command first."
+            speakReply("Please say a command.")
             return
         }
         val token = SecretStore.read(this)
         if (token.isBlank()) {
-            status.text = "Save your JARVIS_CLIENT_TOKEN first."
+            speakReply("Long press the JARVIS circle to add your secure connection token.")
             return
         }
-        status.text = "Groq is understanding your command…"
+        setOrbState("thinking")
         listenButton.isEnabled = false
         val screenSnapshot = PhoneControlService.active?.screenContext()
             ?: "Accessibility service is not enabled; screen elements cannot be inspected yet."
@@ -352,7 +258,8 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    status.text = "Groq error: ${e.message ?: "request failed"}"
+                    setOrbState("error")
+                    speakReply("I could not connect to JARVIS. Please check your internet connection.")
                     listenButton.isEnabled = true
                 }
             }
@@ -436,6 +343,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         executor.shutdownNow()
+        tts?.stop()
+        tts?.shutdown()
         super.onDestroy()
     }
 }
