@@ -25,7 +25,7 @@ def read_lines(path: str | None) -> list[str]:
     seen = set()
     for raw in text.splitlines():
         line = unicodedata.normalize("NFC", raw)
-        line = re.sub(r"\\s+", " ", line).strip()
+        line = re.sub(r"\s+", " ", line).strip()
         if len(line) < 2:
             continue
         key = line.casefold()
