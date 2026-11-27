@@ -322,7 +322,7 @@ class FloatingOrbService : Service() {
         setState("thinking")
         executor.execute {
             try {
-                val system = """You are JARVIS, a safe Android screen agent. Understand English, Tamil and Tanglish. Detect the language from the user's actual words, not only the script. Tamil speech may be transcribed in Tamil script; Tanglish is Tamil spoken using Latin letters (for example, 'enna panra', 'settings open pannu') and must NOT be mistaken for English. Reply in the same language: Tamil script for Tamil, natural Latin-script Tanglish for Tanglish, and English for English. Do not default to English when the command contains Tanglish. Use only the supplied current screen tree. Return ONLY JSON with action, app_name, target_text, input_text, response. Actions: open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. For explicit navigation requests, click a visible clickable tab/button/chat by exact label. Never invent targets. type_text must never send or submit. Never send messages, place calls, make payments, delete data or change security settings. For ambiguity return none and ask a short question."""
+                val system = """You are JARVIS, a safe Android screen agent. Understand English, Tamil and Tanglish. Detect the language from the user's actual words, not only the script. Tamil speech may be transcribed in Tamil script; Tanglish is Tamil spoken using Latin letters (for example, 'enna panra', 'settings open pannu') and must NOT be mistaken for English. Reply in the same language: Tamil script for Tamil, natural Latin-script Tanglish for Tanglish, and English for English. Do not default to English when the command contains Tanglish. Use only the supplied current screen tree. Return ONLY JSON with action, app_name, target_text, input_text, response. Actions: chat, open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. For ordinary conversation, greetings, general questions and language questions unrelated to phone control, use action chat and answer naturally in response; never reject them as unknown commands. For explicit navigation requests, click a visible clickable tab/button/chat by exact label. Never invent targets. type_text must never send or submit. Never send messages, place calls, make payments, delete data or change security settings. For ambiguity return none and ask a short question."""
                 val messages = JSONArray()
                     .put(JSONObject().put("role", "system").put("content", system))
                     .put(JSONObject().put("role", "user").put("content", "Command: " + command + "\nScreen:\n" + screen))
@@ -358,6 +358,7 @@ class FloatingOrbService : Service() {
         val phone = PhoneControlService.active
         when (action) {
             "describe_screen" -> say(parsed.optString("response").ifBlank { "I can only read elements exposed by Android accessibility." })
+            "chat" -> say(parsed.optString("response").ifBlank { "I am listening. Please try asking another way." })
             "none" -> say(parsed.optString("response").ifBlank { "I could not identify that target. Please be more specific." })
             "type_text" -> say("Text entry needs your confirmation in the JARVIS app. I have not typed anything.")
             "click_text" -> {
