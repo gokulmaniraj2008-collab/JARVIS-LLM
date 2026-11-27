@@ -1,0 +1,2 @@
+# Install separately from the API requirements for local/Colab model training and evaluation.
+torch>=2.4,<3
