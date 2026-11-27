@@ -48,7 +48,7 @@ Never add the Groq key to the PWA, APK, GitHub Actions logs, or source code. For
 
 ## Phone relay (implementation branch; not deployed yet)
 
-The relay implementation is in `src/relay.js` (runtime module) and `src/relay.ts` (typed source). It is wired into the Worker entrypoints on the `feature/cloudflare-phone-relay` branch, but it is **not live** until the Worker is uploaded with a Durable Object binding and the initial class migration.
+The relay runtime is implemented in `src/relay.js`. It is wired into the Worker entrypoints on the `feature/cloudflare-phone-relay` branch, but it is **not live** until the Worker is uploaded with a Durable Object binding and the initial class migration.
 
 Required binding when deploying:
 - `RELAY` — Durable Object namespace bound to the exported class `JarvisRelay`.
@@ -73,6 +73,6 @@ Only a small action allowlist is accepted; arbitrary text, URLs, shell commands,
 
 ### Current limitations
 
-- The Android app does not yet implement relay pairing, background/foreground polling, command execution from relay payloads, or result reporting.
+- The Android app now has a manual six-digit pairing flow and stores the one-time device token with Android Keystore-backed encryption. On-demand command polling, local confirmation, result reporting, and background service integration remain to be completed.
 - The relay code has not yet been deployed or end-to-end tested on a physical phone.
-- Before production use, add per-user isolation, stronger pairing rate limits, and tests for concurrency, revocation, expiry, replay, offline devices and emergency stop.
+- Before deployment, verify the Worker Durable Object migration and test the relay. Before production use, add per-user isolation, stronger pairing rate limits, and tests for concurrency, revocation, expiry, replay, offline devices and emergency stop. Commands are now bound to a selected paired device; poll and result requests are authenticated against that device identity.
