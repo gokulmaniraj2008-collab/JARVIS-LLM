@@ -35,4 +35,13 @@ Chat requests accept a JSON body with a `messages` array. Transcription requests
 
 ## Deployment
 
-Deploy the Worker source at `src/index.js` using the Cloudflare Workers tooling available in your account. Configure the two secrets before testing. Never add the Groq key to the PWA, APK, GitHub Actions logs, or source code.
+The Worker has been created in the connected Cloudflare account:
+
+- Base URL: `https://jarvis-groq-proxy.gokulmaniraj2008.workers.dev`
+- Health check: `GET /health`
+- Chat: `POST /api/chat/completions`
+- Transcription: `POST /api/audio/transcriptions`
+
+Before using it, open Cloudflare Dashboard → Workers & Pages → `jarvis-groq-proxy` → Settings → Variables and Secrets, then add `GROQ_API_KEY` and `JARVIS_CLIENT_TOKEN` as **Secret** values. Generate a long random client token yourself; do not send either secret in chat. The same client token must be entered in JARVIS Settings when that client setting is implemented. The health route should then report `configured: true`.
+
+Never add the Groq key to the PWA, APK, GitHub Actions logs, or source code. For code updates, deploy the source at `src/index.js` using Cloudflare Workers tooling.
