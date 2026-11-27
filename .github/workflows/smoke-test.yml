@@ -2,7 +2,7 @@ name: JARVIS-LLM checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/cloudflare-phone-relay]
   pull_request:
     branches: [main]
   workflow_dispatch:
