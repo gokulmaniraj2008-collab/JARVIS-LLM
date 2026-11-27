@@ -247,7 +247,7 @@ class MainActivity : Activity() {
         }
 
         label("SAFETY  ·  JARVIS proposes actions; you approve each one. Screen access is limited to elements exposed by Android Accessibility. No background listening, messaging, calls, payments or destructive actions.", 11f, muted)
-        root.addView(scroll, LinearLayout.LayoutParams.MATCH_PARENT, 0.0f.let { LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
+        root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
 
