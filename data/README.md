@@ -5,7 +5,10 @@ Read [SOURCES.md](SOURCES.md) before collecting data. Put separate UTF-8 text fi
 - Tamil-script sentences: `tamil.txt`
 - Romanized Tamil / Tanglish sentences: `tanglish.txt`
 
-First validate the three labelled files (this catches invalid UTF-8, obvious script mismatches, duplicates, and some email/phone/secret patterns):\n\n```bash\npython data/validate_dataset.py --english english.txt --tamil tamil.txt --tanglish tanglish.txt\n```\n\nThis is only a basic check, not a language detector or complete privacy/licence audit; manually inspect flagged and unflagged data.\n\nRun from the repository root:
+First validate the three labelled files (this catches invalid UTF-8, obvious script mismatches, duplicates, and some email/phone/secret patterns):
+
+```bash
+python data/validate_dataset.py --english english.txt --tamil tamil.txt --tanglish tanglish.txt\n```\n\nThis is only a basic check, not a language detector or complete privacy/licence audit; manually inspect flagged and unflagged data.\n\nRun from the repository root:
 
 ```bash
 python data/prepare_dataset.py --english english.txt --tamil tamil.txt --tanglish tanglish.txt \
