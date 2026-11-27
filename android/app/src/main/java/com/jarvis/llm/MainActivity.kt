@@ -292,8 +292,7 @@ class MainActivity : Activity() {
         } else null
         if (launchIntent != null) {
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(launchIntent)
-            speakReply("Opening the requested app.")
+            launchAppWithFloatingOrb(launchIntent)
             return
         }
         val token = SecretStore.read(this)
@@ -380,6 +379,27 @@ class MainActivity : Activity() {
         return JSONObject(responseText)
     }
 
+    /**
+     * Keep JARVIS available as a small overlay, then leave the launched app in front.
+     * Called while MainActivity is foregrounded so Android permits the foreground service start.
+     */
+    private fun launchAppWithFloatingOrb(launch: Intent) {
+        val serviceIntent = Intent(this, FloatingOrbService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
+        try {
+            startActivity(launch)
+            // Close the full-screen JARVIS activity; the foreground overlay remains available.
+            finish()
+        } catch (e: Exception) {
+            stopService(serviceIntent)
+            speakReply("I could not open that app.")
+        }
+    }
+
     private fun executeApprovedAction() {
         val action = pendingAction.optString("action")
         if (action == "open_app") {
@@ -400,13 +420,8 @@ class MainActivity : Activity() {
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
                     return
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    startForegroundService(Intent(this, FloatingOrbService::class.java))
-                } else {
-                    startService(Intent(this, FloatingOrbService::class.java))
-                }
-                startActivity(launch)
-                speakReply("Opening " + match.second + ".")
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                launchAppWithFloatingOrb(launch)
             }
         } else {
             val service = PhoneControlService.active
