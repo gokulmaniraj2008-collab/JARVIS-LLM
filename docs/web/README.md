@@ -10,6 +10,14 @@ This is one responsive Progressive Web App. It is served as a website through Gi
 4. Wait for the workflow to finish successfully.
 5. Open: https://gokulmaniraj2008-collab.github.io/JARVIS-LLM/
 
+## Control Center
+
+The separate device-management dashboard is published with the same GitHub Pages site at:
+
+https://gokulmaniraj2008-collab.github.io/JARVIS-LLM/control.html
+
+The JARVIS web workspace and Control Center are static frontend pages hosted by GitHub Pages; Vercel hosts the FastAPI backend only.
+
 ## Install on Android
 
 1. Open the Pages URL in Chrome on Android.
