@@ -41,7 +41,11 @@ async function safeEqual(a: string, b: string): Promise<boolean> {
     crypto.subtle.digest("SHA-256", encoder.encode(a)),
     crypto.subtle.digest("SHA-256", encoder.encode(b)),
   ]);
-  return crypto.subtle.timingSafeEqual(hashA, hashB);
+  let difference = 0;
+  const a = new Uint8Array(hashA);
+  const b = new Uint8Array(hashB);
+  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
+  return difference === 0;
 }
 
 async function authorized(request: Request, env: Env): Promise<boolean> {
