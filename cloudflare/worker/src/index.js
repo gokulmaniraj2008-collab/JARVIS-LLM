@@ -32,7 +32,9 @@ async function safeEqual(a, b) {
     crypto.subtle.digest("SHA-256", encoder.encode(a)),
     crypto.subtle.digest("SHA-256", encoder.encode(b)),
   ]);
-  return crypto.subtle.timingSafeEqual(hashA, hashB);
+  let difference = 0;
+  for (let i = 0; i < hashA.length; i++) difference |= hashA[i] ^ hashB[i];
+  return difference === 0;
 }
 
 async function authorized(request, env) {
