@@ -40,6 +40,7 @@ $("#closeMenu").onclick=closeMenu;
 $("#closeInfo").onclick=()=>infoDialog.close();
 $("#menuNewChat").onclick=()=>{closeMenu();newConversation()};
 $("#menuSearch").onclick=()=>{closeMenu();const input=$("#message");input.value="Help me research: ";input.focus();input.setSelectionRange(input.value.length,input.value.length)};
+$("#menuCalculate").onclick=()=>{closeMenu();const input=$("#message");input.value="/calc ";input.focus();input.setSelectionRange(input.value.length,input.value.length)};
 $("#menuHistory").onclick=()=>{closeMenu();showHistory()};
 $("#menuMemory").onclick=()=>{closeMenu();openMemory()};
 $("#menuSettings").onclick=()=>{closeMenu();openSettings()};
