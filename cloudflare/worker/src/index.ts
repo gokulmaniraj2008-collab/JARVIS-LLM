@@ -87,7 +87,10 @@ export default {
       if (!env.RELAY) return json({ error: "Phone relay is not configured" }, 503, cors);
       const id = env.RELAY.idFromName("jarvis-primary");
       const relayPath = url.pathname.slice("/relay".length) + url.search;
-      return env.RELAY.get(id).fetch(new Request("https://relay.internal" + relayPath, request));
+      const relayResponse = await env.RELAY.get(id).fetch(new Request("https://relay.internal" + relayPath, request));
+      const relayHeaders = new Headers(relayResponse.headers);
+      for (const [key, value] of cors) relayHeaders.set(key, value);
+      return new Response(relayResponse.body, { status: relayResponse.status, headers: relayHeaders });
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
