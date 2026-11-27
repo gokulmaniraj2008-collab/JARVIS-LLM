@@ -273,6 +273,29 @@ class MainActivity : Activity() {
             speakReply("Please say a command.")
             return
         }
+        // Handle straightforward app-launch commands locally; they should not depend on Groq
+        // interpreting the screen tree or on Accessibility being enabled.
+        val normalized = command.trim().lowercase(Locale.ROOT)
+            .removePrefix("please ").removePrefix("can you ").removePrefix("open ")
+            .removePrefix("launch ").removePrefix("start ").trim()
+        val launchIntent = if (command.trim().lowercase(Locale.ROOT).startsWith("open ") ||
+            command.trim().lowercase(Locale.ROOT).startsWith("launch ") ||
+            command.trim().lowercase(Locale.ROOT).startsWith("start ") ||
+            command.trim().lowercase(Locale.ROOT).startsWith("please open ")) {
+            val installed = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                .map { app -> app to app.loadLabel(packageManager).toString() }
+            val match = installed.firstOrNull { (_, label) -> label.equals(normalized, true) }
+                ?: installed.firstOrNull { (_, label) ->
+                    label.contains(normalized, true) || normalized.contains(label, true)
+                }
+            match?.let { packageManager.getLaunchIntentForPackage(it.first.packageName) }
+        } else null
+        if (launchIntent != null) {
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launchIntent)
+            speakReply("Opening the requested app.")
+            return
+        }
         val token = SecretStore.read(this)
         if (token.isBlank()) {
             speakReply("Long press the JARVIS circle to add your secure connection token.")
