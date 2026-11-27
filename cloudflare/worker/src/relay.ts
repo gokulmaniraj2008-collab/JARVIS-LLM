@@ -24,6 +24,7 @@ type Command = {
   status: "pending_approval" | "approved" | "delivered" | "completed" | "failed" | "rejected" | "expired";
   created_at: number;
   expires_at: number;
+  device_id: string;
   approved_at?: number;
   delivered_at?: number;
   finished_at?: number;
@@ -73,9 +74,17 @@ function validAction(value: unknown): SafeAction | null {
  * No arbitrary text, shell commands, URLs, or accessibility selectors are accepted.
  */
 export class JarvisRelay {
+  private queue: Promise<void> = Promise.resolve();
+
   constructor(private readonly state: DurableObjectState) {}
 
-  async fetch(request: Request): Promise<Response> {
+  fetch(request: Request): Promise<Response> {
+    const task = this.queue.then(() => this.handle(request));
+    this.queue = task.then(() => undefined, () => undefined);
+    return task;
+  }
+
+  private async handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const now = Date.now();
 
@@ -110,7 +119,7 @@ export class JarvisRelay {
       const device = await this.authenticateDevice(request, now);
       if (!device) return reply({ error: "Unauthorized device" }, 401);
       const commands = await this.state.storage.get<Command[]>("commands") || [];
-      const next = commands.find((c) => c.status === "approved" && c.expires_at > now);
+      const next = commands.find((c) => c.device_id === device.id && c.status === "approved" && c.expires_at > now);
       if (!next) return reply({ command: null });
       next.status = "delivered";
       next.delivered_at = now;
@@ -124,7 +133,7 @@ export class JarvisRelay {
       const body = await request.json().catch(() => null) as Record<string, unknown> | null;
       if (!body || typeof body.id !== "string" || typeof body.ok !== "boolean") return reply({ error: "Invalid result" }, 400);
       const commands = await this.state.storage.get<Command[]>("commands") || [];
-      const command = commands.find((c) => c.id === body.id);
+      const command = commands.find((c) => c.id === body.id && c.device_id === device.id);
       if (!command || command.status !== "delivered" || command.expires_at < now) return reply({ error: "Command unavailable" }, 409);
       command.status = body.ok ? "completed" : "failed";
       command.finished_at = now;
@@ -138,10 +147,11 @@ export class JarvisRelay {
       const action = validAction(body?.action);
       if (!action) return reply({ error: "Action is not allowlisted" }, 400);
       const devices = await this.state.storage.get<Record<string, Device>>("devices") || {};
-      if (!Object.values(devices).some((d) => !d.revoked)) return reply({ error: "No paired device" }, 409);
+      const device = typeof body?.device_id === "string" ? devices[body.device_id] : undefined;
+      if (!device || device.revoked) return reply({ error: "Target device is not paired or has been revoked" }, 409);
       const commands = await this.state.storage.get<Command[]>("commands") || [];
       const command: Command = {
-        id: randomToken(16), action, status: "pending_approval",
+        id: randomToken(16), device_id: device.id, action, status: "pending_approval",
         created_at: now, expires_at: now + 2 * 60_000,
       };
       commands.push(command);
