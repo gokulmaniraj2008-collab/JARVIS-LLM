@@ -1,12 +1,23 @@
 # Dataset preparation
 
-Put your training corpus in `data/train.txt` as UTF-8 text. It may contain English, Tamil script, and Tanglish (Tamil written in Latin characters). The byte tokenizer supports all three.
+Put separate UTF-8 text files somewhere outside Git (for example, upload them in Colab):
+- English sentences: `english.txt`
+- Tamil-script sentences: `tamil.txt`
+- Romanized Tamil / Tanglish sentences: `tanglish.txt`
 
-Before training:
-- Use only text you have the right to use; follow each dataset's licence and terms.
-- Remove personal information, private conversations, credentials, and sensitive records.
-- Deduplicate repeated passages and remove corrupted or spam content.
-- Keep a balanced mix of English, Tamil, and Tanglish; record the source and language proportions.
-- Keep the corpus local; `data/*.txt` is ignored by Git so large/private datasets are not accidentally committed.
+Run from the repository root:
 
-For a first smoke test, create a small `train.txt` yourself with a few paragraphs in each language. A tiny corpus is only for testing the pipeline, not for building a capable model.
+```bash
+python data/prepare_dataset.py --english english.txt --tamil tamil.txt --tanglish tanglish.txt \
+  --english-source "your source name or URL" --english-license "verified licence ID" \
+  --tamil-source "your source name or URL" --tamil-license "verified licence ID" \
+  --tanglish-source "your source name or URL" --tanglish-license "your own original text"
+```
+
+The script normalizes Unicode to NFC, cleans whitespace, removes exact duplicate lines, samples a reproducible approximate 40/40/20 mix where data is available, shuffles the result, and writes:
+- `data/train.txt` for the current training script
+- `data/manifest.json` recording source names, licence declarations, and counts
+
+**Important:** The script does not determine whether a line is English, Tamil, or Tanglish. Keep each input file correctly labelled. It does not verify licences; never mark a licence as verified unless you have checked the dataset card and its terms. Hugging Face recommends dataset cards that document language, licence, provenance, and responsible-use context: https://huggingface.co/docs/hub/datasets-cards
+
+Do not include private conversations, credentials, personal information, or data you do not have permission to use. The generated corpus and manifest are ignored by Git to avoid accidentally publishing data.
