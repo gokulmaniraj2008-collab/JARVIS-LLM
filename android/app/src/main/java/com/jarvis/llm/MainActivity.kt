@@ -219,7 +219,7 @@ class MainActivity : Activity() {
                 val messages = JSONArray()
                     .put(JSONObject().put("role", "system").put(
                         "content",
-                        """You are JARVIS, a safe Android screen assistant. Understand English, Tamil and Tanglish. You receive the user's command and the current screen's accessibility tree. Return ONLY JSON keys action, app_name, target_text, input_text, response. Allowed actions: open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. Use click_text only when a matching visible clickable element exists; set target_text to its exact visible label or accessibility description. Use type_text only when the user explicitly dictates text; put only that dictated text in input_text. Use describe_screen for questions about visible screen contents or where controls are; give a concise grounded answer in response. Never invent elements not present in the screen tree. Never propose messaging, calls, payments, deleting data, security changes or other sensitive actions. For unclear requests use action none and explain briefly in response. You only propose; Android executes after user approval."""
+                        """You are JARVIS, a safe Android screen agent. Understand English, Tamil and Tanglish. You receive the current screen's accessibility tree. Return ONLY JSON keys action, app_name, target_text, input_text, response. Allowed actions: open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. For clear user-requested navigation commands such as opening an app, clicking a visible tab, button or chat, scrolling or going back, choose the matching action directly. click_text target_text must match a visible clickable label or description. Use type_text only for explicitly dictated text; never submit or send it. describe_screen must be grounded only in the screen tree. Never invent elements. Never send messages, place calls, make payments, delete data, change security settings or perform irreversible actions. For ambiguous targets use none and ask a short clarification."""
                     ))
                     .put(JSONObject().put("role", "user").put("content", "User command: " + command + "\\n\\nCurrent screen accessibility tree:\\n" + screenSnapshot))
                 val payload = JSONObject()
@@ -238,22 +238,27 @@ class MainActivity : Activity() {
                     val app = parsed.optString("app_name", "")
                     val target = parsed.optString("target_text", "")
                     val responseText = parsed.optString("response", "")
-                    if (action == "describe_screen") {
-                        pending.text = responseText.ifBlank { "I can only describe elements exposed by Android accessibility." }
-                        confirmButton.isEnabled = false
-                    } else if (action == "none" || action !in setOf("open_app", "back", "home", "scroll_down", "scroll_up", "click_text", "type_text")) {
-                        pending.text = responseText.ifBlank { "I couldn't safely identify that command. Try again." }
-                        confirmButton.isEnabled = false
-                    } else {
-                        pending.text = when (action) {
-                            "open_app" -> "Proposed: Open $app"
-                            "click_text" -> "Proposed: Click visible element '$target'"
-                            "type_text" -> "Proposed: Type dictated text into the first visible text field"
-                            else -> "Proposed: ${action.replace('_', ' ')}"
+                    when (action) {
+                        "describe_screen" -> {
+                            confirmButton.isEnabled = false
+                            speakReply(responseText.ifBlank { "I can only describe elements exposed by Android accessibility." })
                         }
-                        confirmButton.isEnabled = true
+                        "none" -> {
+                            confirmButton.isEnabled = false
+                            speakReply(responseText.ifBlank { "I could not identify that command. Please try again." })
+                        }
+                        "type_text" -> {
+                            confirmButton.isEnabled = true
+                            setOrbState("approval")
+                            speakReply("I am ready to enter the dictated text. Please confirm before I type.")
+                        }
+                        "open_app", "back", "home", "scroll_down", "scroll_up", "click_text" -> {
+                            confirmButton.isEnabled = false
+                            setOrbState("executing")
+                            executeApprovedAction()
+                        }
+                        else -> speakReply("I cannot perform that action.")
                     }
-                    status.text = "Screen checked by Groq. Review before approving."
                     listenButton.isEnabled = true
                 }
             } catch (e: Exception) {
@@ -297,15 +302,18 @@ class MainActivity : Activity() {
                 }
             val launch = match?.let { packageManager.getLaunchIntentForPackage(it.first.packageName) }
             if (launch == null) {
-                status.text = "Couldn't find an installed app matching: $requested"
+                speakReply("I could not find an installed app matching $requested.")
             } else {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) {
+                    startService(Intent(this, FloatingOrbService::class.java))
+                }
                 startActivity(launch)
-                status.text = "Opened ${match.second}."
+                speakReply("Opening \${match.second}.")
             }
         } else {
             val service = PhoneControlService.active
             if (service == null) {
-                status.text = "Enable JARVIS Phone Control in Android Accessibility settings first."
+                speakReply("Please enable JARVIS Phone Control in Android Accessibility settings, then try again.")
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 return
             }
@@ -314,13 +322,25 @@ class MainActivity : Activity() {
                 "type_text" -> service.typeIntoFocusedOrFirstField(pendingAction.optString("input_text"))
                 else -> service.runApprovedAction(action)
             }
-            status.text = if (success) "Approved action completed." else "Action couldn't be completed; check that the target is visible."
+            if (success) {
+                val confirmation = when (action) {
+                    "click_text" -> "Clicked \${pendingAction.optString("target_text")}."
+                    "scroll_down" -> "Scrolled down."
+                    "scroll_up" -> "Scrolled up."
+                    "back" -> "Went back."
+                    "home" -> "Returned to home screen."
+                    "type_text" -> "Entered the dictated text."
+                    else -> "Action completed."
+                }
+                speakReply(confirmation)
+            } else {
+                speakReply("I could not complete that action. The target may not be visible or clickable.")
+            }
         }
         pendingAction = JSONObject()
         pending.text = "No action waiting for approval."
         confirmButton.isEnabled = false
     }
-
     private fun checkWorker() {
         executor.execute {
             try {
