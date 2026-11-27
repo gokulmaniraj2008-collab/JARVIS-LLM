@@ -323,8 +323,9 @@ class MainActivity : Activity() {
                 else -> service.runApprovedAction(action)
             }
             if (success) {
+                val clickedTarget = pendingAction.optString("target_text")
                 val confirmation = when (action) {
-                    "click_text" -> "Clicked ${pendingAction.optString("target_text")}."
+                    "click_text" -> "Clicked $clickedTarget."
                     "scroll_down" -> "Scrolled down."
                     "scroll_up" -> "Scrolled up."
                     "back" -> "Went back."
