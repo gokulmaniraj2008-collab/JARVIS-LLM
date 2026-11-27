@@ -32,7 +32,7 @@
       <button class="nav-item" data-action="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
     </nav>
     <div class="sidebar-bottom">
-      <div class="privacy-card"><span class="privacy-icon">◈</span><div><strong>Your workspace</strong><small>Private · Neon database</small></div><span class="privacy-status"></span></div>
+      <div class="privacy-card"><span class="privacy-icon">◈</span><div><strong>Your workspace</strong><small>Connected workspace</small></div><span class="privacy-status"></span></div>
       <div class="profile-row"><div class="avatar">G</div><div class="profile-copy"><strong>Workspace owner</strong><small>Personal edition</small></div><span class="profile-more">•••</span></div>
     </div>
   </aside>
@@ -45,12 +45,14 @@
         <span class="top-divider"></span>
         <label class="sr-only" for="languageSelect">Response language</label>
         <select id="languageSelect" class="language-select" aria-label="Choose response language"><option value="en">EN · English</option><option value="ta">தமிழ் · Tamil</option><option value="tanglish">Tanglish</option></select>
-        <button class="top-icon mobile-utility" id="mobileNewChatBtn" aria-label="New conversation" title="New conversation">＋</button>
-        <button class="top-icon mobile-utility" id="mobileHistoryBtn" aria-label="Conversation history" title="History">◷</button>
-        <button class="top-icon mobile-utility" id="mobileMemoryBtn" aria-label="Memory vault" title="Memory vault">▤</button>
-        <button class="top-icon" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
+                <button class="top-icon" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
       </div>
     </header>
+    <nav class="mobile-quickbar" aria-label="Quick workspace actions">
+      <button id="mobileNewChatBtn">＋ <span>New chat</span></button>
+      <button id="mobileHistoryBtn">◷ <span>History</span></button>
+      <button id="mobileMemoryBtn">▤ <span>Memory</span></button>
+    </nav>
     <section class="workspace">
       <section class="welcome" id="welcome">
         <div class="welcome-kicker"><span class="kicker-line"></span> YOUR INTELLIGENT WORKSPACE <span class="kicker-line"></span></div>
@@ -64,7 +66,7 @@
           <button class="suggestion-card" data-action="memory"><span class="suggestion-icon memory-icon">▤</span><span class="suggestion-text"><strong>Explore memory</strong><small>Save and recall useful notes</small></span><span class="card-arrow">↗</span></button>
           <button class="suggestion-card" data-prompt="Help me research this topic, compare reliable sources, and summarize the key findings: "><span class="suggestion-icon research-icon">⌕</span><span class="suggestion-text"><strong>Research a topic</strong><small>Explore ideas and possibilities</small></span><span class="card-arrow">↗</span></button>
         </div>
-        <div class="welcome-foot"><span class="tiny-shield">◈</span> Your conversations are stored in your connected private database.</div>
+        <div class="welcome-foot"><span class="tiny-shield">◈</span> Connect your workspace to enable saved conversations and memory.</div>
       </section>
       <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
     </section>
@@ -82,7 +84,7 @@
     <div class="dialog-head"><div><span class="dialog-eyebrow">PREFERENCES</span><h2>Connection settings</h2><p>Manage how this workspace connects to your private backend.</p></div><button class="dialog-close" value="cancel" aria-label="Close">×</button></div>
     <label class="field-label" for="apiUrl">JARVIS API endpoint</label><input id="apiUrl" type="url" placeholder="https://your-api.example.com/api">
     <label class="field-label" for="apiToken">Workspace access token</label><input id="apiToken" type="password" autocomplete="off" placeholder="Paste your JARVIS access token">
-    <div class="security-note"><span>◈</span><p>Your Gemini or Groq key does not belong here. Provider keys stay securely in Vercel environment variables. Keep this access token private.</p></div>
+    <div class="security-note"><span>◈</span><p>Your Gemini or Groq key does not belong here. Provider keys should remain on your secure backend, never in this public website. Keep this access token private.</p></div>
     <button class="primary" id="saveSettings" value="save">Save connection <span>→</span></button>
   </form>
 </dialog>
