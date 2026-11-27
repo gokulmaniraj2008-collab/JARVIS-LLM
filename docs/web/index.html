@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070d1b"><meta name="description" content="JARVIS-LLM multilingual AI assistant">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
 <title>JARVIS-LLM</title>
 </head>
@@ -10,7 +11,7 @@
 <div class="app-shell">
 <header class="topbar">
 <div class="brand"><div class="brand-mark">J</div><div><strong>JARVIS-LLM</strong><small id="connection">LOCAL MODE · READY</small></div></div>
-<div class="top-actions"><button class="icon-btn" id="historyBtn" aria-label="Conversation history">◷</button><button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button></div>
+<div class="top-actions"><label class="language-label" for="languageSelect">LANGUAGE</label><select id="languageSelect" aria-label="Choose language"><option value="en">English</option><option value="ta">தமிழ்</option><option value="tanglish">Tanglish</option></select><button class="icon-btn" id="historyBtn" aria-label="Conversation history">◷</button><button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button></div>
 </header>
 <main>
 <section class="welcome" id="welcome"><div class="orb"><span>J</span></div><p class="eyebrow">YOUR PERSONAL AI WORKSPACE</p><h1>Vanakkam. <em>I'm JARVIS.</em></h1><p class="sub">Ask, learn and build in English, தமிழ் or Tanglish.</p>
