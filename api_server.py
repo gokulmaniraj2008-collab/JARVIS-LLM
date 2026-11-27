@@ -12,11 +12,19 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import assistant
 
 app = FastAPI(title="JARVIS-LLM API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://gokulmaniraj2008-collab.github.io"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 API_TOKEN = os.environ.get("JARVIS_API_TOKEN", "")
 CHECKPOINT = os.environ.get("JARVIS_CHECKPOINT", "checkpoints/latest.pt")
 
