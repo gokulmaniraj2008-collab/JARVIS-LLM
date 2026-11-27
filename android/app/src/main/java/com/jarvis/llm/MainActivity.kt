@@ -117,7 +117,7 @@ class MainActivity : Activity() {
                 cornerRadius = 18 * density
                 setStroke((1 * density).toInt(), 0xFF20364D.toInt())
             }
-            addView(transcript, ScrollView.LayoutParams(-1, -2))
+            addView(transcript, ViewGroup.LayoutParams(-1, -2))
         }
         root.addView(transcriptScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
