@@ -7,3 +7,33 @@
 /* Clear keyboard focus and reduced-motion support. */
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a9a5f5;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Layout hardening: prevent flex text collisions and simplify mobile controls. */
+.privacy-card{min-width:0}
+.privacy-card>div{min-width:0;flex:1}
+.privacy-card strong,.privacy-card small{overflow-wrap:anywhere}
+.profile-copy{min-width:0}
+.profile-copy strong,.profile-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mobile-quickbar{display:none}
+@media(max-width:680px){
+  .top-actions{gap:7px}
+  .topbar{gap:10px}
+  .mobile-quickbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(12,18,30,.72)}
+  .mobile-quickbar button{min-width:0;min-height:37px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.035);color:#c7d1e3;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px}
+  .mobile-quickbar button span{font-size:10px;font-weight:600}
+  .workspace{padding-left:15px;padding-right:15px}
+  .welcome{width:100%;max-width:520px;margin:auto}
+  .suggestion-heading{gap:8px}
+  .suggestion-hint{white-space:nowrap}
+  .suggestion-card{min-width:0}
+  .suggestion-text{overflow:hidden}
+  .suggestion-text strong,.suggestion-text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:380px){
+  .topbar{padding-left:11px;padding-right:11px}
+  .top-actions{gap:5px}
+  .language-select{max-width:94px}
+  .suggestion-hint{display:none}
+  .welcome h1{font-size:33px}
+}
