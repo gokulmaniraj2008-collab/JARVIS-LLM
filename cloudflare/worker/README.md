@@ -45,3 +45,34 @@ The Worker has been created in the connected Cloudflare account:
 Before using it, open Cloudflare Dashboard → Workers & Pages → `jarvis-groq-proxy` → Settings → Variables and Secrets, then add `GROQ_API_KEY` and `JARVIS_CLIENT_TOKEN` as **Secret** values. Generate a long random client token yourself; do not send either secret in chat. The same client token must be entered in JARVIS Settings when that client setting is implemented. The health route should then report `configured: true`.
 
 Never add the Groq key to the PWA, APK, GitHub Actions logs, or source code. For code updates, deploy the source at `src/index.js` using Cloudflare Workers tooling.
+
+## Phone relay (implementation branch; not deployed yet)
+
+The relay implementation is in `src/relay.js` (runtime module) and `src/relay.ts` (typed source). It is wired into the Worker entrypoints on the `feature/cloudflare-phone-relay` branch, but it is **not live** until the Worker is uploaded with a Durable Object binding and the initial class migration.
+
+Required binding when deploying:
+- `RELAY` — Durable Object namespace bound to the exported class `JarvisRelay`.
+
+The first migration must create the SQLite-backed Durable Object class `JarvisRelay` (migration tag `v1`). Do not upload only the entrypoint without the binding and migration; relay routes deliberately fail closed with HTTP 503 when the binding is missing.
+
+### Relay routes
+
+Owner routes require the existing `JARVIS_CLIENT_TOKEN`:
+- `POST /relay/pair/start` — create a six-digit pairing code valid for five minutes.
+- `POST /relay/commands/create` — create an allowlisted command in `pending_approval` state.
+- `POST /relay/commands/approve` and `POST /relay/commands/reject` — explicit owner decision.
+- `GET /relay/status` — list paired-device status and recent command states.
+- `POST /relay/device/revoke` — revoke a paired device.
+
+Device routes use a unique device token:
+- `POST /relay/pair/complete` — exchange a valid pairing code for a one-time-displayed device token.
+- `GET /relay/device/poll` — claim an approved, unexpired command.
+- `POST /relay/device/result` — report the result of a claimed command.
+
+Only a small action allowlist is accepted; arbitrary text, URLs, shell commands, messages, calls, payments and destructive actions are not supported. Pairing codes expire, invalid attempts are capped, device tokens are stored as SHA-256 hashes, commands expire after two minutes, and owner approval is required before delivery.
+
+### Current limitations
+
+- The Android app does not yet implement relay pairing, background/foreground polling, command execution from relay payloads, or result reporting.
+- The relay code has not yet been deployed or end-to-end tested on a physical phone.
+- Before production use, add per-user isolation, stronger pairing rate limits, and tests for concurrency, revocation, expiry, replay, offline devices and emergency stop.
