@@ -193,6 +193,7 @@ class FloatingOrbService : Service() {
     }
 
     private fun processCommand(command: String) {
+        ConversationStore.add(this, "YOU", command)
         val token = SecretStore.read(this)
         if (token.isBlank()) {
             say("Open JARVIS and long press the main circle to save your secure token.")
@@ -274,6 +275,7 @@ class FloatingOrbService : Service() {
     }
 
     private fun say(message: String) {
+        ConversationStore.add(this, "JARVIS", message)
         setState("speaking")
         if (ttsReady) {
             val locale = if (language == "ta-IN") Locale("ta", "IN") else Locale("en", "IN")
