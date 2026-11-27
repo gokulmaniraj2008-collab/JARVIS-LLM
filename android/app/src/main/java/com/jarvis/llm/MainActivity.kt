@@ -227,12 +227,14 @@ class MainActivity : Activity() {
         listenButton.isEnabled = false
         executor.execute {
             try {
+                val screen = PhoneControlService.active?.screenContext()
+                    ?: "Accessibility service is not enabled; screen elements cannot be inspected yet."
                 val messages = JSONArray()
                     .put(JSONObject().put("role", "system").put(
                         "content",
-                        """You are JARVIS phone command parser. Understand English, Tamil and Tanglish. Return ONLY JSON with keys action and app_name. Allowed actions: open_app, back, home, scroll_down, scroll_up, none. For open_app, app_name must be the common app name requested. For all other actions app_name is empty. Never propose messaging, calls, payments, deleting data, security changes or other sensitive actions. If unclear, return {"action":"none","app_name":""}. Do not execute anything."""
+                        """You are JARVIS, a safe Android screen assistant. Understand English, Tamil and Tanglish. You receive the user's command and the current screen's accessibility tree. Return ONLY JSON keys action, app_name, target_text, input_text, response. Allowed actions: open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. Use click_text only when a matching visible clickable element exists; set target_text to its exact visible label or accessibility description. Use type_text only when the user explicitly dictates text; put only that dictated text in input_text. Use describe_screen for questions about visible screen contents or where controls are; give a concise grounded answer in response. Never invent elements not present in the screen tree. Never propose messaging, calls, payments, deleting data, security changes or other sensitive actions. For unclear requests use action none and explain briefly in response. You only propose; Android executes after user approval."""
                     ))
-                    .put(JSONObject().put("role", "user").put("content", command))
+                    .put(JSONObject().put("role", "user").put("content", "User command: " + command + "\\n\\nCurrent screen accessibility tree:\\n" + screen))
                 val payload = JSONObject()
                     .put("model", "openai/gpt-oss-20b")
                     .put("messages", messages)
@@ -247,14 +249,24 @@ class MainActivity : Activity() {
                     pendingAction = parsed
                     val action = parsed.optString("action", "none")
                     val app = parsed.optString("app_name", "")
-                    if (action == "none" || action !in setOf("open_app", "back", "home", "scroll_down", "scroll_up")) {
-                        pending.text = "I couldn't safely identify that command. Try again."
+                    val target = parsed.optString("target_text", "")
+                    val responseText = parsed.optString("response", "")
+                    if (action == "describe_screen") {
+                        pending.text = responseText.ifBlank { "I can only describe elements exposed by Android accessibility." }
+                        confirmButton.isEnabled = false
+                    } else if (action == "none" || action !in setOf("open_app", "back", "home", "scroll_down", "scroll_up", "click_text", "type_text")) {
+                        pending.text = responseText.ifBlank { "I couldn't safely identify that command. Try again." }
                         confirmButton.isEnabled = false
                     } else {
-                        pending.text = if (action == "open_app") "Proposed: Open $app" else "Proposed: ${action.replace('_', ' ')}"
+                        pending.text = when (action) {
+                            "open_app" -> "Proposed: Open $app"
+                            "click_text" -> "Proposed: Click visible element '$target'"
+                            "type_text" -> "Proposed: Type dictated text into the first visible text field"
+                            else -> "Proposed: ${action.replace('_', ' ')}"
+                        }
                         confirmButton.isEnabled = true
                     }
-                    status.text = "Groq response received. Review before approving."
+                    status.text = "Screen checked by Groq. Review before approving."
                     listenButton.isEnabled = true
                 }
             } catch (e: Exception) {
@@ -309,8 +321,12 @@ class MainActivity : Activity() {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 return
             }
-            val success = service.runApprovedAction(action)
-            status.text = if (success) "Approved action completed." else "Action couldn't be completed on this screen."
+            val success = when (action) {
+                "click_text" -> service.clickByLabel(pendingAction.optString("target_text"))
+                "type_text" -> service.typeIntoFocusedOrFirstField(pendingAction.optString("input_text"))
+                else -> service.runApprovedAction(action)
+            }
+            status.text = if (success) "Approved action completed." else "Action couldn't be completed; check that the target is visible."
         }
         pendingAction = JSONObject()
         pending.text = "No action waiting for approval."
