@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1b"><meta name="description" content="JARVIS-LLM multilingual AI assistant">
+<link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+<title>JARVIS-LLM</title>
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+<div class="brand"><div class="brand-mark">J</div><div><strong>JARVIS-LLM</strong><small id="connection">LOCAL MODE · READY</small></div></div>
+<div class="top-actions"><button class="icon-btn" id="historyBtn" aria-label="Conversation history">◷</button><button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button></div>
+</header>
+<main>
+<section class="welcome" id="welcome"><div class="orb"><span>J</span></div><p class="eyebrow">YOUR PERSONAL AI WORKSPACE</p><h1>Vanakkam. <em>I'm JARVIS.</em></h1><p class="sub">Ask, learn and build in English, தமிழ் or Tanglish.</p>
+<div class="quick-grid"><button data-prompt="Explain photosynthesis in Tamil and English">✦ <span>Learn</span></button><button data-prompt="Help me plan a project step by step">⌘ <span>Build</span></button><button data-action="memory">▤ <span>Memory</span></button><button data-action="search">⌕ <span>Search</span></button></div></section>
+<section id="messages" class="messages" aria-live="polite"></section>
+</main>
+<footer>
+<div class="voice-row"><button id="voiceBtn" class="voice-btn" aria-label="Start voice input">🎙</button><span id="voiceLabel">TAP TO SPEAK</span><span class="experimental">EXPERIMENTAL MODEL</span></div>
+<div class="composer"><textarea id="message" rows="1" placeholder="Message JARVIS…" aria-label="Message JARVIS"></textarea><button id="sendBtn" class="send" aria-label="Send">➤</button></div>
+<nav class="tools"><button data-action="memory">▤ <span>Memory</span></button><button data-action="calculate">∑ <span>Calculate</span></button><button data-action="search">⌕ <span>Search</span></button><button data-action="settings">⚙ <span>Settings</span></button></nav>
+</footer>
+</div>
+<dialog id="settingsDialog"><form method="dialog"><div class="dialog-head"><h2>Connection settings</h2><button class="icon-btn" value="cancel">✕</button></div><label>JARVIS API URL<input id="apiUrl" type="url" placeholder="https://your-api.example.com"></label><label>Bearer token (optional)<input id="apiToken" type="password" autocomplete="off" placeholder="Only if your API requires it"></label><p class="hint">For a public GitHub Pages site, never paste a secret API key here. Browser storage is not a secure secret vault. Prefer a private backend proxy.</p><button class="primary" id="saveSettings" value="save">Save settings</button></form></dialog>
+<script src="./app.js"></script>
+</body></html>
