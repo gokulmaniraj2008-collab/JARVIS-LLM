@@ -234,8 +234,7 @@ class FloatingOrbService : Service() {
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         setState("listening")
         recognizer?.setRecognitionListener(object : RecognitionListener {
@@ -341,9 +340,14 @@ class FloatingOrbService : Service() {
         ConversationStore.add(this, "JARVIS", message)
         setState("speaking")
         if (ttsReady) {
-            val locale = if (language == "ta-IN") Locale("ta", "IN") else Locale("en", "IN")
-            tts?.setLanguage(locale)
-            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_overlay_reply")
+            val speaksTamil = message.any { it in '\u0B80'..'\u0BFF' }
+            val locale = if (speaksTamil) Locale("ta", "IN") else Locale("en", "IN")
+            val result = tts?.setLanguage(locale)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                Toast.makeText(this, "Install Tamil voice data in Android Text-to-speech settings.", Toast.LENGTH_LONG).show()
+            } else {
+                tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_overlay_reply")
+            }
         } else Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         orb?.postDelayed({ setState("idle") }, 2500)
     }
