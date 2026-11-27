@@ -132,24 +132,45 @@ class MainActivity : Activity() {
     }
 
     private fun showSetup() {
-        val token = EditText(this).apply {
-            hint = "JARVIS client token"
-            setSingleLine(true)
-            inputType = 0x00000081
-            setText(SecretStore.read(this@MainActivity))
-        }
+        val choices = arrayOf("Save secure token", "Enable screen control", "Enable floating orb")
         android.app.AlertDialog.Builder(this)
             .setTitle("JARVIS setup")
-            .setView(token)
-            .setPositiveButton("Save token") { _, _ ->
-                val value = token.text.toString().trim()
-                if (value.isNotBlank()) {
-                    SecretStore.save(this, value)
-                    speakReply("Secure token saved.")
-                } else speakReply("Please enter your client token.")
-            }
-            .setNeutralButton("Enable screen control") { _, _ ->
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0 -> {
+                        val token = EditText(this).apply {
+                            hint = "JARVIS client token"
+                            setSingleLine(true)
+                            inputType = 0x00000081
+                            setText(SecretStore.read(this@MainActivity))
+                        }
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("Secure connection")
+                            .setView(token)
+                            .setPositiveButton("Save") { _, _ ->
+                                val value = token.text.toString().trim()
+                                if (value.isNotBlank()) {
+                                    SecretStore.save(this, value)
+                                    speakReply("Secure token saved.")
+                                } else speakReply("Please enter your client token.")
+                            }
+                            .setNegativeButton("Cancel", null)
+                            .show()
+                    }
+                    1 -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    2 -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
+                        } else {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                startForegroundService(Intent(this, FloatingOrbService::class.java))
+                            } else {
+                                startService(Intent(this, FloatingOrbService::class.java))
+                            }
+                            speakReply("Floating JARVIS is enabled. Tap the small orb over any app to speak.")
+                        }
+                    }
+                }
             }
             .setNegativeButton("Close", null)
             .show()
@@ -304,11 +325,18 @@ class MainActivity : Activity() {
             if (launch == null) {
                 speakReply("I could not find an installed app matching $requested.")
             } else {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                    speakReply("Please enable display over other apps in the permission screen, then try again.")
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
+                    return
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(Intent(this, FloatingOrbService::class.java))
+                } else {
                     startService(Intent(this, FloatingOrbService::class.java))
                 }
                 startActivity(launch)
-                speakReply("Opening ${match.second}.")
+                speakReply("Opening " + match.second + ".")
             }
         } else {
             val service = PhoneControlService.active
