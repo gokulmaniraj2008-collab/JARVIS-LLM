@@ -1,6 +1,7 @@
 export interface Env {
   GROQ_API_KEY: string;
   JARVIS_CLIENT_TOKEN: string;
+  RELAY: DurableObjectNamespace;
 }
 
 const GROQ_BASE = "https://api.groq.com/openai/v1";
@@ -68,6 +69,25 @@ export default {
 
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return json({ error: "Origin not allowed" }, 403);
+    }
+
+    // Relay endpoints are isolated from Groq routes. Pair completion and device
+    // requests authenticate inside the Durable Object; all owner operations
+    // require the existing private JARVIS_CLIENT_TOKEN.
+    if (url.pathname.startsWith("/relay/")) {
+      const publicPairCompletion = request.method === "POST" && url.pathname === "/relay/pair/complete";
+      const deviceRequest =
+        (request.method === "GET" && url.pathname === "/relay/device/poll") ||
+        (request.method === "POST" && url.pathname === "/relay/device/result");
+      if (!publicPairCompletion && !deviceRequest) {
+        if (!env.JARVIS_CLIENT_TOKEN || !(await authorized(request, env))) {
+          return json({ error: "Unauthorized" }, 401, cors);
+        }
+      }
+      if (!env.RELAY) return json({ error: "Phone relay is not configured" }, 503, cors);
+      const id = env.RELAY.idFromName("jarvis-primary");
+      const relayPath = url.pathname.slice("/relay".length) + url.search;
+      return env.RELAY.get(id).fetch(new Request("https://relay.internal" + relayPath, request));
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
@@ -196,3 +216,5 @@ export default {
     return json({ error: "Not found" }, 404, cors);
   },
 };
+
+export { JarvisRelay } from "./relay";
