@@ -19,7 +19,6 @@ app = FastAPI(title="JARVIS-LLM API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://gokulmaniraj2008-collab.github.io"],
-    allow_origin_regex=r"https://.*\\.vercel\\.app",
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
@@ -207,7 +206,7 @@ def get_memory(q: str = Query(default="", max_length=300)):
         else:
             cur.execute("SELECT id,note,created_at FROM jarvis_llm.memories WHERE user_id=%s ORDER BY id DESC LIMIT 30", (USER_ID,))
         rows = cur.fetchall()
-    return {"memories": "\\n".join(f"[{r['id']}] {r['note']} ({r['created_at'].isoformat()})" for r in rows),
+    return {"memories": "\n".join(f"[{r['id']}] {r['note']} ({r['created_at'].isoformat()})" for r in rows),
             "items": [{**r, "created_at": r["created_at"].isoformat()} for r in rows]}
 
 
