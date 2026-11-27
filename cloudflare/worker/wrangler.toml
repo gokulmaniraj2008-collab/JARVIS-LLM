@@ -1,0 +1,11 @@
+name = "jarvis-groq-proxy"
+main = "src/index.js"
+compatibility_date = "2026-11-27"
+
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "JarvisRelay"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["JarvisRelay"]
