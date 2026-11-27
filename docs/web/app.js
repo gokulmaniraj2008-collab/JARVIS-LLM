@@ -31,4 +31,22 @@ $("#historyBtn").onclick=showHistory;$("#mobileHistoryBtn").onclick=showHistory;
 $("#voiceBtn").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$("#voiceLabel").textContent="VOICE INPUT NOT SUPPORTED";return}const rec=new SR();rec.lang=language.value==="ta"?"ta-IN":"en-IN";rec.interimResults=false;$("#voiceLabel").textContent="LISTENING…";rec.onresult=e=>{const t=e.results[0][0].transcript;$("#message").value=t;send(t)};rec.onerror=()=>$("#voiceLabel").textContent="VOICE INPUT ERROR";rec.onend=()=>$("#voiceLabel").textContent="VOICE INPUT";rec.start()};
 document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newConversation()}});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+const menuDialog=$("#menuDialog"),infoDialog=$("#infoDialog");
+function closeMenu(){menuDialog.close()}
+function menuInfo(title,text){closeMenu();$("#infoTitle").textContent=title;$("#infoText").textContent=text;infoDialog.showModal()}
+$("#menuBtn").onclick=()=>menuDialog.showModal();
+$("#closeMenu").onclick=closeMenu;
+$("#closeInfo").onclick=()=>infoDialog.close();
+$("#menuNewChat").onclick=()=>{closeMenu();newConversation()};
+$("#menuSearch").onclick=()=>{closeMenu();const input=$("#message");input.value="Help me research: ";input.focus();input.setSelectionRange(input.value.length,input.value.length)};
+$("#menuHistory").onclick=()=>{closeMenu();showHistory()};
+$("#menuMemory").onclick=()=>{closeMenu();openMemory()};
+$("#menuSettings").onclick=()=>{closeMenu();openSettings()};
+$("#menuLibrary").onclick=()=>menuInfo("Library","A personal file library is planned. It is not connected yet, so this option does not pretend to open files.");
+$("#menuModel").onclick=()=>{closeMenu();window.open("https://github.com/gokulmaniraj2008-collab/JARVIS-LLM","_blank","noopener")};
+$("#menuTraining").onclick=()=>menuInfo("Training progress","Training dashboard is planned. Follow dataset preparation and model training in the JARVIS-LLM GitHub repository.");
+$("#menuAppearance").onclick=()=>menuInfo("Appearance","The current workspace uses the dark theme. Additional appearance options are not implemented yet.");
+$("#menuHelp").onclick=()=>menuInfo("Help & feedback","For help, open the JARVIS-LLM GitHub repository and create an issue describing the problem.");
+
 checkConnection();
