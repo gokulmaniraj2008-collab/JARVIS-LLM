@@ -35,3 +35,21 @@ The starter configuration is intentionally tiny and intended for learning/debugg
 3. Evaluate each language separately and inspect samples.
 4. Improve data quality, tokenizer efficiency, and model size as compute permits.
 5. Add instruction tuning only after a reliable base model exists.
+
+## Native Android voice-control app (starter)
+
+A native Android app is being added under `android/` (separate from the GitHub Pages PWA). It uses Android speech recognition for English (India) and Tamil (India), Groq to interpret a command, and an Accessibility Service for a small allowlist of phone-navigation actions.
+
+### Build the debug APK
+
+The GitHub Actions workflow **Build JARVIS Android APK** builds `android/app/build/outputs/apk/debug/app-debug.apk` and uploads it as the `jarvis-voice-control-debug` artifact. Download the artifact from the successful workflow run and install the APK on your own Android device.
+
+### First-run setup
+
+1. Add Cloudflare Worker secrets named `GROQ_API_KEY` and `JARVIS_CLIENT_TOKEN` to the `jarvis-groq-proxy` Worker.
+2. Open JARVIS Voice Control and paste the client token into its private connection setting; it is encrypted using Android Keystore on that device.
+3. Grant microphone permission.
+4. Enable **JARVIS Phone Control** under Android Settings → Accessibility.
+5. Speak or type a command, review the proposed action, and tap **Approve and execute**.
+
+The first build supports opening an installed app, Back, Home, and scrolling. It does not listen in the background or perform messages, calls, payments, purchases, or destructive actions. The shared Worker token is for personal testing only; do not distribute this APK as a public app. Android Keystore protects local token storage, but a token used by a client app is not a permanent secret.
