@@ -1,0 +1,166 @@
+const GROQ_BASE = "https://api.groq.com/openai/v1";
+const ALLOWED_ORIGINS = new Set([
+  "https://gokulmaniraj2008-collab.github.io",
+]);
+const CHAT_MODELS = new Set(["openai/gpt-oss-20b", "openai/gpt-oss-120b"]);
+const MAX_CHAT_BYTES = 256 * 1024;
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...headers },
+  });
+}
+
+function corsHeaders(origin) {
+  const headers = new Headers({
+    "Vary": "Origin",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "86400",
+  });
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+  }
+  return headers;
+}
+
+async function safeEqual(a, b) {
+  const encoder = new TextEncoder();
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(a)),
+    crypto.subtle.digest("SHA-256", encoder.encode(b)),
+  ]);
+  return crypto.subtle.timingSafeEqual(hashA, hashB);
+}
+
+async function authorized(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  if (!header.startsWith("Bearer ") || !env.JARVIS_CLIENT_TOKEN) return false;
+  return safeEqual(header.slice(7), env.JARVIS_CLIENT_TOKEN);
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin");
+    const cors = corsHeaders(origin);
+    const url = new URL(request.url);
+
+    if (request.method === "OPTIONS") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403);
+      return new Response(null, { status: 204, headers: cors });
+    }
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403);
+
+    if (request.method === "GET" && url.pathname === "/health") {
+      return json({
+        ok: true,
+        provider: "groq",
+        configured: Boolean(env.GROQ_API_KEY && env.JARVIS_CLIENT_TOKEN),
+      }, 200, cors);
+    }
+
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
+    if (!env.GROQ_API_KEY || !env.JARVIS_CLIENT_TOKEN) {
+      return json({ error: "Server is not configured" }, 503, cors);
+    }
+    if (!(await authorized(request, env))) return json({ error: "Unauthorized" }, 401, cors);
+
+    if (url.pathname === "/api/chat/completions") {
+      const length = Number(request.headers.get("Content-Length") || 0);
+      if (!length || length > MAX_CHAT_BYTES) return json({ error: "Request body must be under 256 KB" }, 413, cors);
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON body" }, 400, cors);
+      }
+      if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 30) {
+        return json({ error: "messages must contain 1 to 30 items" }, 400, cors);
+      }
+      const model = typeof body.model === "string" ? body.model : "openai/gpt-oss-20b";
+      if (!CHAT_MODELS.has(model)) return json({ error: "Unsupported model" }, 400, cors);
+
+      const payload = {
+        model,
+        messages: body.messages,
+        max_tokens: Math.min(Math.max(Number(body.max_tokens) || 700, 1), 1200),
+        temperature: Math.min(Math.max(Number(body.temperature) || 0.2, 0), 1.2),
+        stream: false,
+      };
+      if (body.response_format && typeof body.response_format === "object") {
+        payload.response_format = body.response_format;
+      }
+
+      try {
+        const upstream = await fetch(`${GROQ_BASE}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${env.GROQ_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(45_000),
+        });
+        return new Response(upstream.body, {
+          status: upstream.status,
+          headers: {
+            ...Object.fromEntries(cors),
+            "Content-Type": upstream.headers.get("Content-Type") || "application/json",
+            "Cache-Control": "no-store",
+          },
+        });
+      } catch {
+        return json({ error: "Groq request failed or timed out" }, 502, cors);
+      }
+    }
+
+    if (url.pathname === "/api/audio/transcriptions") {
+      const length = Number(request.headers.get("Content-Length") || 0);
+      if (!length || length > MAX_AUDIO_BYTES) return json({ error: "Audio upload must be under 25 MB" }, 413, cors);
+
+      let incoming;
+      try {
+        incoming = await request.formData();
+      } catch {
+        return json({ error: "Invalid audio form data" }, 400, cors);
+      }
+      const file = incoming.get("file");
+      if (!(file instanceof File) || file.size === 0 || file.size > MAX_AUDIO_BYTES) {
+        return json({ error: "A valid audio file is required" }, 400, cors);
+      }
+
+      const outgoing = new FormData();
+      outgoing.set("file", file, file.name || "voice.webm");
+      outgoing.set("model", "whisper-large-v3-turbo");
+      const language = incoming.get("language");
+      const prompt = incoming.get("prompt");
+      if (typeof language === "string" && /^[a-z]{2}$/.test(language)) outgoing.set("language", language);
+      if (typeof prompt === "string") outgoing.set("prompt", prompt.slice(0, 500));
+      outgoing.set("response_format", "json");
+
+      try {
+        const upstream = await fetch(`${GROQ_BASE}/audio/transcriptions`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${env.GROQ_API_KEY}` },
+          body: outgoing,
+          signal: AbortSignal.timeout(60_000),
+        });
+        return new Response(upstream.body, {
+          status: upstream.status,
+          headers: {
+            ...Object.fromEntries(cors),
+            "Content-Type": upstream.headers.get("Content-Type") || "application/json",
+            "Cache-Control": "no-store",
+          },
+        });
+      } catch {
+        return json({ error: "Groq transcription failed or timed out" }, 502, cors);
+      }
+    }
+
+    return json({ error: "Not found" }, 404, cors);
+  },
+};
