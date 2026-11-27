@@ -17,8 +17,13 @@ function safeAction(value) {
   return {type:value.type};
 }
 export class JarvisRelay {
-  constructor(state) { this.state = state; }
-  async fetch(request) {
+  constructor(state) { this.state = state; this.queue = Promise.resolve(); }
+  fetch(request) {
+    const task = this.queue.then(() => this.handle(request));
+    this.queue = task.catch(() => {});
+    return task;
+  }
+  async handle(request) {
     const url = new URL(request.url), now = Date.now();
     if (request.method === "POST" && url.pathname === "/pair/start") {
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6,"0");
