@@ -273,6 +273,12 @@ class MainActivity : Activity() {
             speakReply("Please say a command.")
             return
         }
+        // Android Settings is a system activity; launch it through its public intent.
+        val normalizedCommand = command.trim().lowercase(Locale.ROOT)
+        if (normalizedCommand in setOf("open settings", "settings", "launch settings", "start settings", "please open settings")) {
+            launchAppWithFloatingOrb(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
         // Handle straightforward app-launch commands locally; they should not depend on Groq
         // interpreting the screen tree or on Accessibility being enabled.
         val normalized = command.trim().lowercase(Locale.ROOT)
