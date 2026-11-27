@@ -234,7 +234,20 @@ class FloatingOrbService : Service() {
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            // Android 14+ can detect and switch between Tamil and English automatically.
+            if (Build.VERSION.SDK_INT >= 34) {
+                putExtra("android.speech.extra.ENABLE_LANGUAGE_DETECTION", true)
+                putStringArrayListExtra(
+                    "android.speech.extra.LANGUAGE_DETECTION_ALLOWED_LANGUAGES",
+                    arrayListOf("ta-IN", "en-IN")
+                )
+                putExtra("android.speech.extra.ENABLE_LANGUAGE_SWITCH", "balanced")
+                putStringArrayListExtra(
+                    "android.speech.extra.LANGUAGE_SWITCH_ALLOWED_LANGUAGES",
+                    arrayListOf("ta-IN", "en-IN")
+                )
+            }
         }
         setState("listening")
         recognizer?.setRecognitionListener(object : RecognitionListener {
@@ -280,7 +293,7 @@ class FloatingOrbService : Service() {
         setState("thinking")
         executor.execute {
             try {
-                val system = """You are JARVIS, a safe Android screen agent. Understand English, Tamil and Tanglish. Always write the response in the same language as the user's latest command; use Tamil script for Tamil, English for English, and natural Tanglish when the user speaks Tanglish. Use only the supplied current screen tree. Return ONLY JSON with action, app_name, target_text, input_text, response. Actions: open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. For explicit navigation requests, click a visible clickable tab/button/chat by exact label. Never invent targets. type_text must never send or submit. Never send messages, place calls, make payments, delete data or change security settings. For ambiguity return none and ask a short question."""
+                val system = """You are JARVIS, a safe Android screen agent. Understand English, Tamil and Tanglish. Detect the language from the user's actual words, not only the script. Tamil speech may be transcribed in Tamil script; Tanglish is Tamil spoken using Latin letters (for example, 'enna panra', 'settings open pannu') and must NOT be mistaken for English. Reply in the same language: Tamil script for Tamil, natural Latin-script Tanglish for Tanglish, and English for English. Do not default to English when the command contains Tanglish. Use only the supplied current screen tree. Return ONLY JSON with action, app_name, target_text, input_text, response. Actions: open_app, back, home, scroll_down, scroll_up, click_text, type_text, describe_screen, none. For explicit navigation requests, click a visible clickable tab/button/chat by exact label. Never invent targets. type_text must never send or submit. Never send messages, place calls, make payments, delete data or change security settings. For ambiguity return none and ask a short question."""
                 val messages = JSONArray()
                     .put(JSONObject().put("role", "system").put("content", system))
                     .put(JSONObject().put("role", "user").put("content", "Command: " + command + "\nScreen:\n" + screen))
