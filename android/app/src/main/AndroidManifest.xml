@@ -3,13 +3,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:allowBackup="false" android:label="JARVIS Voice Control"
+    <application android:allowBackup="false" android:icon="@drawable/ic_jarvis_launcher" android:roundIcon="@drawable/ic_jarvis_launcher" android:label="JARVIS Voice Control"
         android:theme="@android:style/Theme.Material.NoActionBar" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -25,6 +27,6 @@
             <meta-data android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
-        <service android:name=".FloatingOrbService" android:exported="false" />
+        <service android:name=".FloatingOrbService" android:exported="false" android:foregroundServiceType="microphone" />
     </application>
 </manifest>
