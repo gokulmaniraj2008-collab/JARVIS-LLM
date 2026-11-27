@@ -1,29 +1,91 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070d1b"><meta name="description" content="JARVIS-LLM multilingual AI assistant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<meta name="description" content="JARVIS-LLM — your personal multilingual AI workspace">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
-<title>JARVIS-LLM</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./style.css">
+<title>JARVIS — AI Workspace</title>
 </head>
 <body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
 <div class="app-shell">
-<header class="topbar">
-<div class="brand"><div class="brand-mark">J</div><div><strong>JARVIS-LLM</strong><small id="connection">LOCAL MODE · READY</small></div></div>
-<div class="top-actions"><label class="language-label" for="languageSelect">LANGUAGE</label><select id="languageSelect" aria-label="Choose language"><option value="en">English</option><option value="ta">தமிழ்</option><option value="tanglish">Tanglish</option></select><button class="icon-btn" id="historyBtn" aria-label="Conversation history">◷</button><button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button></div>
-</header>
-<main>
-<section class="welcome" id="welcome"><div class="orb"><span>J</span></div><p class="eyebrow">YOUR PERSONAL AI WORKSPACE</p><h1>Vanakkam. <em>I'm JARVIS.</em></h1><p class="sub">Ask, learn and build in English, தமிழ் or Tanglish.</p>
-<div class="quick-grid"><button data-prompt="Explain photosynthesis in Tamil and English">✦ <span>Learn</span></button><button data-prompt="Help me plan a project step by step">⌘ <span>Build</span></button><button data-action="memory">▤ <span>Memory</span></button><button data-action="search">⌕ <span>Search</span></button></div></section>
-<section id="messages" class="messages" aria-live="polite"></section>
-</main>
-<footer>
-<div class="voice-row"><button id="voiceBtn" class="voice-btn" aria-label="Start voice input">🎙</button><span id="voiceLabel">TAP TO SPEAK</span><span class="experimental">EXPERIMENTAL MODEL</span></div>
-<div class="composer"><textarea id="message" rows="1" placeholder="Message JARVIS…" aria-label="Message JARVIS"></textarea><button id="sendBtn" class="send" aria-label="Send">➤</button></div>
-<nav class="tools"><button data-action="memory">▤ <span>Memory</span></button><button data-action="calculate">∑ <span>Calculate</span></button><button data-action="search">⌕ <span>Search</span></button><button data-action="settings">⚙ <span>Settings</span></button></nav>
-</footer>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="./" aria-label="JARVIS home">
+      <span class="brand-mark"><span>J</span><i></i></span>
+      <span class="brand-copy"><strong>JARVIS<span class="brand-dot">.</span></strong><small>PERSONAL AI WORKSPACE</small></span>
+    </a>
+    <button class="new-chat" id="newChatBtn"><span class="plus-icon">＋</span> New conversation <kbd>⌘ K</kbd></button>
+    <div class="side-label">WORKSPACE</div>
+    <nav class="side-nav">
+      <button class="nav-item active" id="homeNav"><span class="nav-icon">⌂</span><span>Assistant</span><span class="nav-dot"></span></button>
+      <button class="nav-item" id="historyBtn"><span class="nav-icon">◷</span><span>History</span></button>
+      <button class="nav-item" data-action="memory"><span class="nav-icon">▤</span><span>Memory vault</span></button>
+    </nav>
+    <div class="side-label tools-label">QUICK TOOLS</div>
+    <nav class="side-nav">
+      <button class="nav-item" data-action="search"><span class="nav-icon">⌕</span><span>Research</span></button>
+      <button class="nav-item" data-action="calculate"><span class="nav-icon">∑</span><span>Calculator</span></button>
+      <button class="nav-item" data-action="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="privacy-card"><span class="privacy-icon">◈</span><div><strong>Your workspace</strong><small>Private · Neon database</small></div><span class="privacy-status"></span></div>
+      <div class="profile-row"><div class="avatar">G</div><div class="profile-copy"><strong>Workspace owner</strong><small>Personal edition</small></div><span class="profile-more">•••</span></div>
+    </div>
+  </aside>
+  <main class="main-panel">
+    <header class="topbar">
+      <div class="mobile-brand"><span class="brand-mark small-mark">J</span><strong>JARVIS<span class="brand-dot">.</span></strong></div>
+      <div class="breadcrumb"><span>Workspace</span><b>/</b><strong>Assistant</strong></div>
+      <div class="top-actions">
+        <div class="system-status"><span class="status-pulse"></span><span id="connection">CONNECTING</span></div>
+        <span class="top-divider"></span>
+        <label class="sr-only" for="languageSelect">Response language</label>
+        <select id="languageSelect" class="language-select" aria-label="Choose response language"><option value="en">EN · English</option><option value="ta">தமிழ் · Tamil</option><option value="tanglish">Tanglish</option></select>
+        <button class="top-icon" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
+      </div>
+    </header>
+    <section class="workspace">
+      <section class="welcome" id="welcome">
+        <div class="welcome-kicker"><span class="kicker-line"></span> YOUR INTELLIGENT WORKSPACE <span class="kicker-line"></span></div>
+        <div class="hero-orb"><div class="orb-core">J</div><span class="orbit orbit-a"></span><span class="orbit orbit-b"></span><span class="orb-spark spark-a"></span><span class="orb-spark spark-b"></span></div>
+        <h1>Think bigger.<br><span>Build with JARVIS.</span></h1>
+        <p class="welcome-copy">Your ideas, questions and projects — one intelligent workspace.<br>Talk naturally in English, தமிழ் or Tanglish.</p>
+        <div class="suggestion-heading"><span>START WITH AN IDEA</span><span class="suggestion-hint">Choose a prompt to begin</span></div>
+        <div class="suggestion-grid">
+          <button class="suggestion-card" data-prompt="Teach me a difficult topic step by step in simple English and Tamil."><span class="suggestion-icon learn-icon">✳</span><span class="suggestion-text"><strong>Learn something</strong><small>Understand any topic clearly</small></span><span class="card-arrow">↗</span></button>
+          <button class="suggestion-card" data-prompt="Help me plan and build a software project step by step."><span class="suggestion-icon build-icon">⌘</span><span class="suggestion-text"><strong>Build a project</strong><small>Turn an idea into a plan</small></span><span class="card-arrow">↗</span></button>
+          <button class="suggestion-card" data-action="memory"><span class="suggestion-icon memory-icon">▤</span><span class="suggestion-text"><strong>Explore memory</strong><small>Save and recall useful notes</small></span><span class="card-arrow">↗</span></button>
+          <button class="suggestion-card" data-prompt="Help me research this topic, compare reliable sources, and summarize the key findings: "><span class="suggestion-icon research-icon">⌕</span><span class="suggestion-text"><strong>Research a topic</strong><small>Explore ideas and possibilities</small></span><span class="card-arrow">↗</span></button>
+        </div>
+        <div class="welcome-foot"><span class="tiny-shield">◈</span> Your conversations are stored in your connected private database.</div>
+      </section>
+      <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
+    </section>
+    <footer class="composer-dock">
+      <div class="voice-row"><button id="voiceBtn" class="voice-btn" aria-label="Start voice input" title="Voice input"><span>◉</span></button><span id="voiceLabel">VOICE INPUT</span><span class="voice-separator"></span><span class="voice-tip">Speak naturally to JARVIS</span><span class="model-label"><i></i> AI ASSISTANT</span></div>
+      <div class="composer-wrap">
+        <div class="composer"><textarea id="message" rows="1" placeholder="Message JARVIS… ask anything or describe what you want to build." aria-label="Message JARVIS"></textarea><div class="composer-actions"><span class="enter-hint">↵ to send</span><button id="sendBtn" class="send" aria-label="Send message" title="Send message"><span>↑</span></button></div></div>
+      </div>
+      <p class="disclaimer">JARVIS can make mistakes. Verify important information.</p>
+    </footer>
+  </main>
 </div>
-<dialog id="settingsDialog"><form method="dialog"><div class="dialog-head"><h2>Connection settings</h2><button class="icon-btn" value="cancel">✕</button></div><label>JARVIS API URL<input id="apiUrl" type="url" placeholder="https://your-api.example.com"></label><label>JARVIS access token (required)<input id="apiToken" type="password" autocomplete="off" placeholder="Paste the access token supplied for your JARVIS backend"></label><p class="hint">This is only your JARVIS access token, not your Gemini/Groq API key. Provider keys stay on Vercel. Do not share this token or use it on a shared device.</p><button class="primary" id="saveSettings" value="save">Save settings</button></form></dialog>
+<dialog id="settingsDialog" class="app-dialog">
+  <form method="dialog">
+    <div class="dialog-head"><div><span class="dialog-eyebrow">PREFERENCES</span><h2>Connection settings</h2><p>Manage how this workspace connects to your private backend.</p></div><button class="dialog-close" value="cancel" aria-label="Close">×</button></div>
+    <label class="field-label" for="apiUrl">JARVIS API endpoint</label><input id="apiUrl" type="url" placeholder="https://your-api.example.com/api">
+    <label class="field-label" for="apiToken">Workspace access token</label><input id="apiToken" type="password" autocomplete="off" placeholder="Paste your JARVIS access token">
+    <div class="security-note"><span>◈</span><p>Your Gemini or Groq key does not belong here. Provider keys stay securely in Vercel environment variables. Keep this access token private.</p></div>
+    <button class="primary" id="saveSettings" value="save">Save connection <span>→</span></button>
+  </form>
+</dialog>
+<dialog id="historyDialog" class="app-dialog history-dialog">
+  <div class="dialog-head"><div><span class="dialog-eyebrow">YOUR WORKSPACE</span><h2>Recent conversations</h2><p>Pick up where you left off.</p></div><button class="dialog-close" id="closeHistory" aria-label="Close">×</button></div>
+  <div id="historyList" class="history-list"><div class="history-empty">Your recent conversations will appear here.</div></div>
+</dialog>
 <script src="./app.js"></script>
 </body></html>
