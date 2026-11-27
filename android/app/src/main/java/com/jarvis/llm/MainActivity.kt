@@ -40,6 +40,8 @@ class MainActivity : Activity() {
     private var language = "en-IN"
     private var pendingAction = JSONObject()
     private lateinit var orbView: TextView
+    private lateinit var transcript: TextView
+    private lateinit var transcriptScroll: ScrollView
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private val workerUrl = "https://jarvis-groq-proxy.gokulmaniraj2008.workers.dev"
@@ -56,7 +58,8 @@ class MainActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding((22 * resources.displayMetrics.density).toInt(), (28 * resources.displayMetrics.density).toInt(), (22 * resources.displayMetrics.density).toInt(), (18 * resources.displayMetrics.density).toInt())
             setBackgroundColor(0xFF050914.toInt())
         }
         status = TextView(this)
@@ -77,8 +80,46 @@ class MainActivity : Activity() {
             setOnClickListener { startListening() }
             setOnLongClickListener { showSetup(); true }
         }
-        val diameter = (176 * resources.displayMetrics.density).toInt()
-        root.addView(orbView, LinearLayout.LayoutParams(diameter, diameter))
+        val density = resources.displayMetrics.density
+        val heading = TextView(this).apply {
+            text = "J A R V I S"
+            textSize = 14f
+            letterSpacing = 0.24f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF8ADFFF.toInt())
+        }
+        root.addView(heading, LinearLayout.LayoutParams(-1, (38 * density).toInt()))
+        val diameter = (176 * density).toInt()
+        val orbParams = LinearLayout.LayoutParams(diameter, diameter).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = (12 * density).toInt()
+            bottomMargin = (22 * density).toInt()
+        }
+        root.addView(orbView, orbParams)
+        val conversationTitle = TextView(this).apply {
+            text = "CONVERSATION"
+            textSize = 11f
+            letterSpacing = 0.16f
+            setTextColor(0xFF75D9FF.toInt())
+            setPadding(0, (8 * density).toInt(), 0, (10 * density).toInt())
+        }
+        root.addView(conversationTitle, LinearLayout.LayoutParams(-1, -2))
+        transcript = TextView(this).apply {
+            textSize = 15f
+            setTextColor(0xFFEAF1FA.toInt())
+            setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt())
+            text = ConversationStore.render(this@MainActivity)
+        }
+        transcriptScroll = ScrollView(this).apply {
+            isFillViewport = true
+            background = GradientDrawable().apply {
+                setColor(0xFF0D1728.toInt())
+                cornerRadius = 18 * density
+                setStroke((1 * density).toInt(), 0xFF20364D.toInt())
+            }
+            addView(transcript, ScrollView.LayoutParams(-1, -2))
+        }
+        root.addView(transcriptScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         tts = TextToSpeech(this) { result ->
             ttsReady = result == TextToSpeech.SUCCESS
@@ -117,6 +158,8 @@ class MainActivity : Activity() {
 
     private fun speakReply(message: String) {
         if (message.isBlank()) return
+        ConversationStore.add(this, "JARVIS", message)
+        refreshTranscript()
         setOrbState("speaking")
         if (ttsReady) {
             val locale = if (language == "ta-IN") Locale("ta", "IN") else Locale("en", "IN")
@@ -210,6 +253,10 @@ class MainActivity : Activity() {
             override fun onResults(results: Bundle?) {
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 commandInput.setText(spoken)
+                if (spoken.isNotBlank()) {
+                    ConversationStore.add(this@MainActivity, "YOU", spoken)
+                    refreshTranscript()
+                }
                 setOrbState("thinking")
                 recognizer.destroy()
                 listenButton.isEnabled = true
@@ -370,6 +417,17 @@ class MainActivity : Activity() {
         pending.text = "No action waiting for approval."
         confirmButton.isEnabled = false
     }
+    private fun refreshTranscript() {
+        if (!::transcript.isInitialized) return
+        transcript.text = ConversationStore.render(this)
+        if (::transcriptScroll.isInitialized) transcriptScroll.post { transcriptScroll.fullScroll(ViewGroup.FOCUS_DOWN) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::transcript.isInitialized) refreshTranscript()
+    }
+
     private fun checkWorker() {
         executor.execute {
             try {
