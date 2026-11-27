@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var tokenInput: EditText
     private lateinit var commandInput: EditText
+    private lateinit var pairingCodeInput: EditText
     private lateinit var status: TextView
     private lateinit var pending: TextView
     private lateinit var listenButton: Button
@@ -101,6 +102,23 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Saved on this device.", Toast.LENGTH_SHORT).show()
             }
         }
+
+        heading("Secure phone pairing", 16f)
+        pairingCodeInput = EditText(this).apply {
+            hint = "Enter 6-digit code from JARVIS Control Center"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA8C7.toInt())
+        }
+        content.addView(pairingCodeInput, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        addButton("Pair this phone") { pairDevice() }
+        addButton("Unpair this phone") {
+            SecretStore.clearDevice(this)
+            status.text = "This phone has been unpaired locally. Revoke its device in Control Center too."
+        }
+        val pairedId = SecretStore.readDeviceId(this)
+        if (pairedId.isNotBlank()) status.text = "Phone paired. Device ID: $pairedId"
 
         heading("Voice command", 16f)
         commandInput = EditText(this).apply {
@@ -315,6 +333,49 @@ class MainActivity : Activity() {
         pendingAction = JSONObject()
         pending.text = "No action waiting for approval."
         confirmButton.isEnabled = false
+    }
+
+
+    private fun pairDevice() {
+        val code = pairingCodeInput.text.toString().trim()
+        if (!code.matches(Regex("^[0-9]{6}$"))) {
+            status.text = "Enter the 6-digit pairing code from Control Center."
+            return
+        }
+        status.text = "Pairing this Vivo phone securely…"
+        executor.execute {
+            try {
+                val body = JSONObject().put("code", code).put("label", "Vivo Y29")
+                val response = postPublicJson("$workerUrl/relay/pair/complete", body)
+                val deviceId = response.getString("device_id")
+                val deviceToken = response.getString("device_token")
+                SecretStore.saveDevice(this, deviceId, deviceToken)
+                runOnUiThread {
+                    pairingCodeInput.setText("")
+                    status.text = "Paired successfully. Device ID: $deviceId"
+                    Toast.makeText(this, "JARVIS phone paired.", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Pairing failed: ${e.message ?: "request failed"}" }
+            }
+        }
+    }
+
+    private fun postPublicJson(endpoint: String, body: JSONObject): JSONObject {
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15000
+            readTimeout = 15000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        }
+        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val responseText = stream.bufferedReader().use { it.readText() }
+        connection.disconnect()
+        if (code !in 200..299) throw IllegalStateException("Relay HTTP $code: $responseText")
+        return JSONObject(responseText)
     }
 
     private fun checkWorker() {
