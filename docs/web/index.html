@@ -87,5 +87,14 @@
   <div class="dialog-head"><div><span class="dialog-eyebrow">YOUR WORKSPACE</span><h2>Recent conversations</h2><p>Pick up where you left off.</p></div><button class="dialog-close" id="closeHistory" aria-label="Close">×</button></div>
   <div id="historyList" class="history-list"><div class="history-empty">Your recent conversations will appear here.</div></div>
 </dialog>
+<dialog id="memoryDialog" class="app-dialog">
+  <form method="dialog">
+    <div class="dialog-head"><div><span class="dialog-eyebrow">PERSONAL KNOWLEDGE</span><h2>Memory vault</h2><p>Save a note to your private Neon database or recall what you saved.</p></div><button class="dialog-close" value="cancel" aria-label="Close">×</button></div>
+    <label class="field-label" for="memoryNote">New memory</label>
+    <textarea id="memoryNote" rows="4" placeholder="Example: My current project is JARVIS-LLM…" style="width:100%;resize:vertical;border:1px solid var(--line-strong);border-radius:10px;background:#0a1220;color:#eff3ff;padding:12px;font:inherit;font-size:12px"></textarea>
+    <div style="display:flex;gap:9px;margin-top:14px"><button class="primary" id="saveMemoryBtn" type="button">Save memory <span>→</span></button><button class="dialog-close" id="viewMemoryBtn" type="button" style="width:auto;padding:0 14px;font-size:11px">View saved</button></div>
+    <div id="memoryResult" class="history-empty" style="margin-top:12px;display:none"></div>
+  </form>
+</dialog>
 <script src="./app.js"></script>
 </body></html>
