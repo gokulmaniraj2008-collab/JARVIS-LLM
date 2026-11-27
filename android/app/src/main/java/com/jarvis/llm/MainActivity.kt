@@ -384,6 +384,11 @@ class MainActivity : Activity() {
      * Called while MainActivity is foregrounded so Android permits the foreground service start.
      */
     private fun launchAppWithFloatingOrb(launch: Intent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            speakReply("Please allow JARVIS to display over other apps, then repeat the command.")
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
+            return
+        }
         val serviceIntent = Intent(this, FloatingOrbService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(serviceIntent)
