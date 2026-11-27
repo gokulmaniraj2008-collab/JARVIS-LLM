@@ -1,6 +1,7 @@
 export interface Env {
   GROQ_API_KEY: string;
   JARVIS_CLIENT_TOKEN: string;
+  RELAY: DurableObjectNamespace;
 }
 
 const GROQ_BASE = "https://api.groq.com/openai/v1";
@@ -40,7 +41,11 @@ async function safeEqual(a: string, b: string): Promise<boolean> {
     crypto.subtle.digest("SHA-256", encoder.encode(a)),
     crypto.subtle.digest("SHA-256", encoder.encode(b)),
   ]);
-  return crypto.subtle.timingSafeEqual(hashA, hashB);
+  let difference = 0;
+  const a = new Uint8Array(hashA);
+  const b = new Uint8Array(hashB);
+  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
+  return difference === 0;
 }
 
 async function authorized(request: Request, env: Env): Promise<boolean> {
@@ -68,6 +73,28 @@ export default {
 
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return json({ error: "Origin not allowed" }, 403);
+    }
+
+    // Relay endpoints are isolated from Groq routes. Pair completion and device
+    // requests authenticate inside the Durable Object; all owner operations
+    // require the existing private JARVIS_CLIENT_TOKEN.
+    if (url.pathname.startsWith("/relay/")) {
+      const publicPairCompletion = request.method === "POST" && url.pathname === "/relay/pair/complete";
+      const deviceRequest =
+        (request.method === "GET" && url.pathname === "/relay/device/poll") ||
+        (request.method === "POST" && url.pathname === "/relay/device/result");
+      if (!publicPairCompletion && !deviceRequest) {
+        if (!env.JARVIS_CLIENT_TOKEN || !(await authorized(request, env))) {
+          return json({ error: "Unauthorized" }, 401, cors);
+        }
+      }
+      if (!env.RELAY) return json({ error: "Phone relay is not configured" }, 503, cors);
+      const id = env.RELAY.idFromName("jarvis-primary");
+      const relayPath = url.pathname.slice("/relay".length) + url.search;
+      const relayResponse = await env.RELAY.get(id).fetch(new Request("https://relay.internal" + relayPath, request));
+      const relayHeaders = new Headers(relayResponse.headers);
+      for (const [key, value] of cors) relayHeaders.set(key, value);
+      return new Response(relayResponse.body, { status: relayResponse.status, headers: relayHeaders });
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
@@ -196,3 +223,5 @@ export default {
     return json({ error: "Not found" }, 404, cors);
   },
 };
+
+export { JarvisRelay } from "./relay";
