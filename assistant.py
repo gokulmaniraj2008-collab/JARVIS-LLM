@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import json
 import os
 import sqlite3
 from pathlib import Path
@@ -49,7 +48,7 @@ def recall(query: str = "") -> str:
             ).fetchall()
     if not rows:
         return "No matching memories."
-    return "\\n".join(f"[{row[0]}] {row[1]} ({row[2]})" for row in rows)
+    return "\n".join(f"[{row[0]}] {row[1]} ({row[2]})" for row in rows)
 
 
 def forget(memory_id: int) -> str:
@@ -107,7 +106,7 @@ def web_search(query: str) -> str:
         return f"Web search failed: {exc}"
     if not rows:
         return "No search results found."
-    return "\\n".join(
+    return "\n".join(
         f"- {item.get('title', 'Result')}: {item.get('body', '')} {item.get('href', '')}"
         for item in rows
     )
@@ -151,9 +150,9 @@ def main():
     print("Note: the from-scratch model is experimental and may generate incorrect text.")
     while True:
         try:
-            message = input("\\nYou: ").strip()
+            message = input("\nYou: ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\\nGoodbye.")
+            print("\nGoodbye.")
             break
         if not message:
             continue
