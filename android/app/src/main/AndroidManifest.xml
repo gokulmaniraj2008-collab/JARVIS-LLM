@@ -11,7 +11,7 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:allowBackup="false" android:label="JARVIS Voice Control"
+    <application android:allowBackup="false" android:icon="@drawable/ic_jarvis_launcher" android:roundIcon="@drawable/ic_jarvis_launcher" android:label="JARVIS Voice Control"
         android:theme="@android:style/Theme.Material.NoActionBar" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
