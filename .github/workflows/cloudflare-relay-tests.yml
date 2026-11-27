@@ -1,0 +1,24 @@
+name: Cloudflare relay tests
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/worker/**"
+      - ".github/workflows/cloudflare-relay-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/worker/**"
+      - ".github/workflows/cloudflare-relay-tests.yml"
+
+jobs:
+  relay-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run relay security tests
+        working-directory: cloudflare/worker
+        run: npm test
