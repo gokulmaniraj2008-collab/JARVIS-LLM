@@ -1,37 +1,3 @@
 {
-  "version": 2,
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/docs/web/index.html"
-    },
-    {
-      "source": "/index.html",
-      "destination": "/docs/web/index.html"
-    },
-    {
-      "source": "/control.html",
-      "destination": "/docs/web/control.html"
-    },
-    {
-      "source": "/style.css",
-      "destination": "/docs/web/style.css"
-    },
-    {
-      "source": "/app.js",
-      "destination": "/docs/web/app.js"
-    },
-    {
-      "source": "/favicon.svg",
-      "destination": "/docs/web/favicon.svg"
-    },
-    {
-      "source": "/manifest.json",
-      "destination": "/docs/web/manifest.json"
-    },
-    {
-      "source": "/sw.js",
-      "destination": "/docs/web/sw.js"
-    }
-  ]
+  "version": 2
 }
