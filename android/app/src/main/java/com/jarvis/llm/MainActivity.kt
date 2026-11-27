@@ -152,6 +152,17 @@ class MainActivity : Activity() {
         confirmButton = addButton("Approve and execute") { executeApprovedAction() }
         confirmButton.isEnabled = false
         addButton("Cancel action") {
+            val relayId = pendingRelayCommandId
+            if (relayId != null) {
+                val deviceToken = SecretStore.readDeviceToken(this)
+                executor.execute {
+                    try {
+                        postJson("$workerUrl/relay/device/result", deviceToken,
+                            JSONObject().put("id", relayId).put("ok", false).put("message", "Cancelled on phone"))
+                    } catch (_: Exception) { }
+                }
+            }
+            pendingRelayCommandId = null
             pendingAction = JSONObject()
             pending.text = "Action cancelled."
             confirmButton.isEnabled = false
