@@ -256,6 +256,16 @@ class FloatingOrbService : Service() {
 
     private fun processCommand(command: String) {
         ConversationStore.add(this, "YOU", command)
+        val normalizedCommand = command.trim().lowercase(Locale.ROOT)
+        if (normalizedCommand in setOf("open settings", "settings", "launch settings", "start settings", "please open settings")) {
+            try {
+                startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                say("Opening Android Settings.")
+            } catch (_: Exception) {
+                say("I could not open Android Settings.")
+            }
+            return
+        }
         val token = SecretStore.read(this)
         if (token.isBlank()) {
             say("Open JARVIS and long press the main circle to save your secure token.")
