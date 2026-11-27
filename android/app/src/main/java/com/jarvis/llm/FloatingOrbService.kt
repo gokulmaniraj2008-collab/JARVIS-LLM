@@ -39,6 +39,7 @@ class FloatingOrbService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var language = "en-IN"
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val workerUrl = "https://jarvis-groq-proxy.gokulmaniraj2008.workers.dev"
@@ -84,11 +85,12 @@ class FloatingOrbService : Service() {
         var startX = 0
         var startY = 0
         var moved = false
+        var downAt = 0L
         view.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX; downY = event.rawY
-                    startX = params.x; startY = params.y; moved = false; true
+                    startX = params.x; startY = params.y; moved = false; downAt = System.currentTimeMillis(); true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - downX).toInt()
@@ -100,7 +102,10 @@ class FloatingOrbService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) startListening()
+                    if (!moved && System.currentTimeMillis() - downAt >= 650) {
+                        language = if (language == "en-IN") "ta-IN" else "en-IN"
+                        say(if (language == "ta-IN") "தமிழ் மொழி தேர்ந்தெடுக்கப்பட்டது." else "English selected.")
+                    } else if (!moved) startListening()
                     true
                 }
                 else -> true
@@ -166,7 +171,7 @@ class FloatingOrbService : Service() {
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         setState("listening")
@@ -271,7 +276,8 @@ class FloatingOrbService : Service() {
     private fun say(message: String) {
         setState("speaking")
         if (ttsReady) {
-            tts?.setLanguage(Locale("en", "IN"))
+            val locale = if (language == "ta-IN") Locale("ta", "IN") else Locale("en", "IN")
+            tts?.setLanguage(locale)
             tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_overlay_reply")
         } else Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         orb?.postDelayed({ setState("idle") }, 2500)
