@@ -35,4 +35,4 @@ Chat requests accept a JSON body with a `messages` array. Transcription requests
 
 ## Deployment
 
-Deploy the Worker source at `src/index.ts` using the Cloudflare Workers tooling available in your account. Configure the two secrets before testing. Never add the Groq key to the PWA, APK, GitHub Actions logs, or source code.
+Deploy the Worker source at `src/index.js` using the Cloudflare Workers tooling available in your account. Configure the two secrets before testing. Never add the Groq key to the PWA, APK, GitHub Actions logs, or source code.
