@@ -1,6 +1,6 @@
 # Dataset preparation
 
-Put separate UTF-8 text files somewhere outside Git (for example, upload them in Colab):
+Read [SOURCES.md](SOURCES.md) before collecting data. Put separate UTF-8 text files somewhere outside Git (for example, upload them in Colab):
 - English sentences: `english.txt`
 - Tamil-script sentences: `tamil.txt`
 - Romanized Tamil / Tanglish sentences: `tanglish.txt`
@@ -18,6 +18,6 @@ The script normalizes Unicode to NFC, cleans whitespace, removes exact duplicate
 - `data/train.txt` for the current training script
 - `data/manifest.json` recording source names, licence declarations, and counts
 
-**Important:** The script does not determine whether a line is English, Tamil, or Tanglish. Keep each input file correctly labelled. It does not verify licences; never mark a licence as verified unless you have checked the dataset card and its terms. Hugging Face recommends dataset cards that document language, licence, provenance, and responsible-use context: https://huggingface.co/docs/hub/datasets-cards
+**Important:** The script does not determine whether a line is English, Tamil, or Tanglish, and it does not verify licences or remove personal information. Keep each input file correctly labelled, inspect it before training, and never mark a licence as verified unless you have checked the original dataset card and its terms. Hugging Face recommends dataset cards that document language, licence, provenance, and responsible-use context: https://huggingface.co/docs/hub/datasets-cards
 
 Do not include private conversations, credentials, personal information, or data you do not have permission to use. The generated corpus and manifest are ignored by Git to avoid accidentally publishing data.
