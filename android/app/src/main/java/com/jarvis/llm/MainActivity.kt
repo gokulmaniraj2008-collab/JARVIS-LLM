@@ -354,22 +354,41 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun findLaunchIntent(requestedName: String): Intent? {
+        val requested = requestedName.trim()
+        if (requested.isEmpty()) return null
+
+        fun normalize(value: String): String =
+            value.lowercase(java.util.Locale.ROOT).filter { it.isLetterOrDigit() }
+
+        val installedApps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+        val exactPackage = installedApps.firstOrNull {
+            it.packageName.equals(requested, ignoreCase = true)
+        }
+        val matchingApp = exactPackage ?: installedApps.firstOrNull { app ->
+            normalize(app.loadLabel(packageManager).toString()) == normalize(requested)
+        }
+
+        return matchingApp?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+    }
+
     private fun executeApprovedAction() {
         val action = pendingAction.optString("action")
         var succeeded = false
         var resultMessage = ""
         if (action == "open_app") {
             val requested = pendingAction.optString("app_name").trim()
-            val match = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
-                .map { app -> app to app.loadLabel(packageManager).toString() }
-                .firstOrNull { (app, _) -> app.packageName == requested }
-            val launch = match?.let { packageManager.getLaunchIntentForPackage(it.first.packageName) }
+            val launch = findLaunchIntent(requested)
             if (launch != null) {
-                startActivity(launch)
-                succeeded = true
-                resultMessage = "App launched"
+                try {
+                    startActivity(launch)
+                    succeeded = true
+                    resultMessage = "Opened " + requested
+                } catch (e: Exception) {
+                    resultMessage = "Could not open " + requested + ": " + (e.message ?: "launch failed")
+                }
             } else {
-                resultMessage = "App is not installed or cannot be launched"
+                resultMessage = "Couldn't find an installed app named " + requested
             }
         } else {
             val service = PhoneControlService.active
