@@ -76,3 +76,29 @@ Only a small action allowlist is accepted; arbitrary text, URLs, shell commands,
 - The Android app now has a manual six-digit pairing flow and stores the one-time device token with Android Keystore-backed encryption. On-demand command polling, local confirmation, result reporting, and background service integration remain to be completed.
 - The relay code has not yet been deployed or end-to-end tested on a physical phone.
 - Before deployment, verify the Worker Durable Object migration and test the relay. Before production use, add per-user isolation, stronger pairing rate limits, and tests for concurrency, revocation, expiry, replay, offline devices and emergency stop. Commands are now bound to a selected paired device; poll and result requests are authenticated against that device identity.
+
+
+## ChatGPT MCP bridge (starter)
+
+The same Worker exposes a read-only Model Context Protocol endpoint at `POST /mcp`.
+Configure the remote MCP server URL in ChatGPT as:
+
+```
+https://jarvis-groq-proxy.gokulmaniraj2008.workers.dev/mcp
+```
+
+The starter implements MCP JSON-RPC initialization, tool discovery, and tool calls.
+Available read-only tools:
+- `jarvis_status` — project capabilities and access level.
+- `jarvis_project_info` — public GitHub repository metadata.
+- `jarvis_cloud_health` — public Worker health response.
+
+This initial bridge deliberately does not expose GitHub writes, Vercel deployments,
+memory mutation, or Android commands. Those actions need a proper per-user OAuth
+authorization flow, scoped permissions, and explicit approval before they are enabled.
+The MCP endpoint is read-only and exposes only public project metadata/status; do not
+add private data or mutation tools to it without authentication and authorization.
+
+After merging this branch, deploy the updated Worker from `cloudflare/worker`.
+The endpoint is not live until that deployment succeeds. ChatGPT custom MCP availability
+and setup options depend on the account/workspace plan and client.
