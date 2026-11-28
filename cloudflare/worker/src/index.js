@@ -1,4 +1,5 @@
 import { JarvisRelay } from "./relay.js";
+import { handleMcp } from "./mcp.js";
 export { JarvisRelay };
 
 const GROQ_BASE = "https://api.groq.com/openai/v1";
@@ -57,6 +58,8 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
     if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403);
+
+    if (url.pathname === "/mcp") return handleMcp(request);
 
     if (url.pathname.startsWith("/relay/")) {
       const publicPairCompletion = request.method === "POST" && url.pathname === "/relay/pair/complete";
